@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ShieldCheck, ShieldAlert, AlertTriangle, Search, CheckCircle2, XCircle, Clock, ArrowLeft, RefreshCw, Award } from 'lucide-react';
+import { ShieldCheck, ShieldAlert, AlertTriangle, Search, CheckCircle2, XCircle, Clock, ArrowLeft, RefreshCw, Award, ExternalLink, Copy, Check } from 'lucide-react';
 import { WORKER_API_CONFIG } from '../lib/api';
 import './CertificateVerification.css';
 
@@ -39,13 +39,56 @@ const SYNTHETIC_CREDENTIALS = {
   },
 };
 
+function formatCertificateDate(dateStr) {
+  if (!dateStr) return 'Recorded';
+  try {
+    const normalized = typeof dateStr === 'string' ? dateStr.replace(' ', 'T') : dateStr;
+    const d = new Date(normalized);
+    if (!isNaN(d.getTime())) {
+      return d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+    }
+  } catch {
+    // fallback
+  }
+  return String(dateStr);
+}
+
+function buildVerificationAndLinkedInUrls(credData) {
+  const id = String(credData?.id || '').trim();
+  const token = String(credData?.verificationToken || '').trim();
+  const verifyParams = new URLSearchParams();
+  if (id) verifyParams.set('id', id);
+  if (token && token !== id) verifyParams.set('token', token);
+  const query = verifyParams.toString();
+  const verifyUrl = `https://www.draughtsmanstudio.com/verify${query ? `?${query}` : ''}`;
+
+  const liParams = new URLSearchParams({
+    startTask: 'CERTIFICATION_NAME',
+    name: String(credData?.title || 'Archi Draft Certification').trim(),
+    organizationName: 'Draughtsman Studio',
+    certUrl: verifyUrl,
+  });
+  if (id) liParams.set('certId', id);
+  if (credData?.rawIssuedAt) {
+    const parsed = new Date(String(credData.rawIssuedAt).replace(' ', 'T'));
+    if (!Number.isNaN(parsed.getTime())) {
+      liParams.set('issueYear', String(parsed.getFullYear()));
+      liParams.set('issueMonth', String(parsed.getMonth() + 1));
+    }
+  }
+  return {
+    verifyUrl,
+    linkedInUrl: `https://www.linkedin.com/profile/add?${liParams.toString()}`,
+  };
+}
+
 export default function CertificateVerification({ onNavigate }) {
   const [tokenInput, setTokenInput] = useState('');
   const [status, setStatus] = useState('idle'); // idle | loading | valid | invalid | revoked | expired | not_found | error
   const [credentialData, setCredentialData] = useState(null);
   const [errorMessage, setErrorMessage] = useState('');
   const [attempts, setAttempts] = useState(0);
-
+  const [copiedLink, setCopiedLink] = useState(false);
 
   const handleVerifyToken = async (overrideToken) => {
     const rawToken = (overrideToken || tokenInput).trim();
@@ -55,8 +98,35 @@ export default function CertificateVerification({ onNavigate }) {
       return;
     }
 
-    // Rate limiting guardrail
-    if (attempts >= 10) {
+    // Strict format check: certificates IDs/tokens are alphanumeric with hyphens/underscores, 3 to 64 chars
+    const tokenFormatRegex = /^[A-Za-z0-9\-_]{3,64}$/;
+    if (!tokenFormatRegex.test(rawToken)) {
+      setErrorMessage('Invalid certificate ID format. Certificate IDs must be alphanumeric with hyphens (3-64 characters).');
+      setStatus('invalid');
+      return;
+    }
+
+    // Anti-abuse rate limiting guardrails (progressive cooldown)
+    try {
+      const lastCheck = sessionStorage.getItem('ds_cert_check_time');
+      const checkCount = parseInt(sessionStorage.getItem('ds_cert_check_count') || '0', 10);
+      if (lastCheck && Date.now() - parseInt(lastCheck, 10) < 2500) {
+        setStatus('error');
+        setErrorMessage('Please wait a moment before sending another verification request.');
+        return;
+      }
+      if (checkCount >= 15 && lastCheck && Date.now() - parseInt(lastCheck, 10) < 60000) {
+        setStatus('error');
+        setErrorMessage('Verification rate limit reached. Please wait 1 minute before trying again.');
+        return;
+      }
+      sessionStorage.setItem('ds_cert_check_time', Date.now().toString());
+      sessionStorage.setItem('ds_cert_check_count', (checkCount + 1).toString());
+    } catch {
+      // sessionStorage might be restricted
+    }
+
+    if (attempts >= 15) {
       setStatus('error');
       setErrorMessage('Verification rate limit reached. Please wait a moment before trying again.');
       return;
@@ -78,7 +148,7 @@ export default function CertificateVerification({ onNavigate }) {
     }
 
     // 2. Query Authoritative Backend API (Cloudflare Worker D1 registry)
-    const rawBaseUrl = WORKER_API_CONFIG?.baseUrl || ((typeof import.meta !== 'undefined' && import.meta.env) ? import.meta.env.VITE_WORKER_API_URL || '' : '');
+    const rawBaseUrl = WORKER_API_CONFIG?.baseUrl || ((typeof import.meta !== 'undefined' && import.meta.env) ? import.meta.env.VITE_WORKER_API_URL || '' : '') || 'https://archi-draft-worker.imserratex.workers.dev';
     const cleanBaseUrl = rawBaseUrl.replace(/\/+$/, '');
     if (!cleanBaseUrl) {
       setStatus('error');
@@ -86,13 +156,13 @@ export default function CertificateVerification({ onNavigate }) {
       return;
     }
 
-    // Ensure we don't duplicate '/api' if base URL already includes it
+    // Dual-lookup endpoint supports both printed Certificate ID and cryptographic verification token
     const verifyEndpoint = cleanBaseUrl.endsWith('/api')
       ? `${cleanBaseUrl}/public/credentials/verify/${encodeURIComponent(rawToken)}`
       : `${cleanBaseUrl}/api/public/credentials/verify/${encodeURIComponent(rawToken)}`;
 
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 6000);
+    const timer = setTimeout(() => controller.abort(), 8000);
 
     try {
       const response = await fetch(verifyEndpoint, {
@@ -102,58 +172,94 @@ export default function CertificateVerification({ onNavigate }) {
       clearTimeout(timer);
 
       if (response.status === 200) {
-        const data = await response.json();
-        const cred = data?.credential || {};
-        const backendStatus = (data?.status || '').toUpperCase();
+        let data;
+        try {
+          data = await response.json();
+        } catch {
+          setStatus('error');
+          setErrorMessage('The authoritative certificate registry returned an unexpected response. Please retry in a few moments.');
+          return;
+        }
 
-        if (backendStatus === 'REVOKED' || cred.revokedAt || cred.revoked) {
-          setStatus('revoked');
-          setCredentialData({
-            id: cred.id || rawToken,
-            title: cred.title || 'Architectural Credential',
-            recipientName: cred.recipientName || 'Verified Holder',
-            issuingAuthority: 'Draughtsman Studio & Archi Draft',
-            issueDate: cred.issuedAt ? new Date(cred.issuedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : 'Recorded',
-            revocationDate: cred.revokedAt ? new Date(cred.revokedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : 'Recorded',
-            revocationReason: cred.revocationReason || 'Formal revocation issued by administrative authority.',
-            isDemo: false
-          });
-        } else if (backendStatus === 'EXPIRED' || (cred.expiresAt && new Date(cred.expiresAt) < new Date())) {
-          setStatus('expired');
-          setCredentialData({
-            id: cred.id || rawToken,
-            title: cred.title || 'Architectural Credential',
-            recipientName: cred.recipientName || 'Verified Holder',
-            issuingAuthority: 'Draughtsman Studio & Archi Draft',
-            issueDate: cred.issuedAt ? new Date(cred.issuedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : 'Recorded',
-            expiryDate: cred.expiresAt ? new Date(cred.expiresAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : 'Expired',
-            isDemo: false
-          });
-        } else if (backendStatus === 'VALID' || data?.valid === true) {
-          setStatus('valid');
-          setCredentialData({
-            id: cred.id || rawToken,
-            title: cred.title || 'Certified Architectural Specialist',
-            recipientName: cred.recipientName || 'Verified Holder',
-            issuingAuthority: 'Draughtsman Studio & Archi Draft',
-            issueDate: cred.issuedAt ? new Date(cred.issuedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : 'Recorded',
-            expiryDate: cred.expiresAt ? new Date(cred.expiresAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : 'Active / Perpetual',
-            projectScope: cred.description || cred.type || '',
-            pdfKey: cred.pdfKey,
-            downloadUrl: cred.downloadUrl,
-            isDemo: false
-          });
+        if (data?.valid === true && data?.credential) {
+          const cred = data.credential;
+          const backendStatus = (data?.status || '').toUpperCase();
+
+          if (backendStatus === 'REVOKED' || cred.revokedAt || cred.revoked) {
+            setStatus('revoked');
+            setCredentialData({
+              id: cred.id || rawToken,
+              title: cred.title || 'Architectural Credential',
+              recipientName: cred.recipientName || 'Verified Holder',
+              issuingAuthority: cred.issuingAuthority || 'Draughtsman Studio & Archi Draft',
+              issueDate: formatCertificateDate(cred.issuedAt),
+              revocationDate: formatCertificateDate(cred.revokedAt),
+              revocationReason: cred.revocationReason || 'Formal revocation issued by administrative authority.',
+              isDemo: false
+            });
+          } else if (backendStatus === 'EXPIRED' || (cred.expiresAt && new Date(cred.expiresAt) < new Date())) {
+            setStatus('expired');
+            setCredentialData({
+              id: cred.id || rawToken,
+              title: cred.title || 'Architectural Credential',
+              recipientName: cred.recipientName || 'Verified Holder',
+              issuingAuthority: cred.issuingAuthority || 'Draughtsman Studio & Archi Draft',
+              issueDate: formatCertificateDate(cred.issuedAt),
+              expiryDate: formatCertificateDate(cred.expiresAt),
+              isDemo: false
+            });
+          } else {
+            setStatus('valid');
+            const scopeParts = [];
+            if (cred.type) {
+              const formattedType = cred.type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+              scopeParts.push(`Accreditation: ${formattedType}`);
+            }
+            if (cred.moduleTitle) {
+              scopeParts.push(`Module: ${cred.moduleTitle}`);
+            }
+            if (cred.lessonTitle && cred.lessonTitle !== cred.title) {
+              scopeParts.push(`Lesson: ${cred.lessonTitle}`);
+            }
+            if (cred.description) {
+              scopeParts.push(cred.description);
+            }
+
+            setCredentialData({
+              id: cred.id || rawToken,
+              verificationToken: cred.verificationToken || (rawToken !== cred.id ? rawToken : null),
+              title: cred.title || 'Certified Architectural Specialist',
+              recipientName: cred.recipientName || 'Verified Holder',
+              issuingAuthority: cred.issuingAuthority || 'Draughtsman Studio & Archi Draft',
+              rawIssuedAt: cred.issuedAt || null,
+              issueDate: formatCertificateDate(cred.issuedAt),
+              expiryDate: cred.expiresAt ? formatCertificateDate(cred.expiresAt) : 'Active / Perpetual',
+              projectScope: scopeParts.join(' • ') || (cred.type ? cred.type.replace(/_/g, ' ') : ''),
+              pdfKey: cred.certificateObjectKey || cred.pdfKey,
+              downloadUrl: cred.downloadUrl,
+              isDemo: false
+            });
+          }
         } else {
           setStatus('invalid');
-          setErrorMessage(data?.message || 'Certificate record is invalid or unverified in the live registry.');
+          setErrorMessage(data?.error || data?.message || 'Certificate record is invalid or unverified in the live registry.');
         }
       } else if (response.status === 404) {
+        let errMessage = `No matching certificate found in the authoritative Draughtsman Studio registry for "${rawToken}".`;
+        try {
+          const errData = await response.json();
+          if (errData?.error) {
+            errMessage = `${errData.error} in the authoritative Draughtsman Studio registry for "${rawToken}".`;
+          }
+        } catch {
+          // ignore
+        }
         setStatus('not_found');
-        setErrorMessage(`No matching certificate found in the authoritative Draughtsman Studio registry for "${rawToken}".`);
+        setErrorMessage(errMessage);
       } else if (response.status === 401 || response.status === 403) {
         setStatus('error');
         setErrorMessage(
-          'The authoritative certificate registry returned an authentication error (HTTP 401/403). The registry gateway is currently enforcing access control and undergoing authentication maintenance. This does not indicate that your certificate is invalid. Please try again later or contact support.'
+          `The authoritative certificate registry returned an authentication notice (HTTP ${response.status}). The registry gateway is currently enforcing access control and undergoing maintenance. This does not indicate that your certificate is invalid. Please try again later or contact support.`
         );
       } else if (response.status === 429) {
         setStatus('error');
@@ -170,26 +276,60 @@ export default function CertificateVerification({ onNavigate }) {
     } catch (err) {
       clearTimeout(timer);
       const isTimeout = err.name === 'AbortError';
-      console.warn('Certificate verification backend unreachable:', isTimeout ? 'Timeout' : err.message);
+      if (import.meta.env?.DEV) {
+        console.warn('Certificate verification backend unreachable:', isTimeout ? 'Timeout' : err.message);
+      }
       setStatus('error');
       setErrorMessage(
         isTimeout
-          ? 'Authoritative registry connection timed out after 6 seconds. The verification service is currently unresponsive. Please try again later.'
+          ? 'Authoritative registry connection timed out after 8 seconds. The verification service is currently unresponsive. Please try again later.'
           : 'Unable to establish a connection with the authoritative verification registry. Please check your network connection.'
       );
     }
   };
 
-  // Check URL hash/query on mount for direct verify links (e.g., #verify?token=XYZ or /verify?token=XYZ)
+  // Check URL query parameters, hash, or pathname on mount for direct verification links
   useEffect(() => {
-    const hash = window.location.hash || '';
+    if (typeof window === 'undefined') return;
+
     const search = window.location.search || '';
-    const tokenFromQuery = new URLSearchParams(search).get('token');
-    const hashMatch = hash.match(/token=([a-zA-Z0-9_-]+)/i);
-    const resolvedToken = tokenFromQuery || (hashMatch ? hashMatch[1] : null);
-    if (resolvedToken) {
-      setTokenInput(resolvedToken);
-      handleVerifyToken(resolvedToken);
+    const hash = window.location.hash || '';
+    const pathname = window.location.pathname || '';
+
+    const searchParams = new URLSearchParams(search);
+    const hashQueryPart = hash.includes('?') ? hash.split('?')[1] : '';
+    const hashParams = hashQueryPart ? new URLSearchParams(hashQueryPart) : null;
+
+    // Check id (printed Certificate ID) and token (cryptographic verification token)
+    const tokenFromQuery = searchParams.get('token') || hashParams?.get('token') || null;
+    const idFromQuery = searchParams.get('id') || hashParams?.get('id') || null;
+
+    // Check pathname: e.g. /verify/XYZ
+    let pathIdentifier = null;
+    const pathParts = pathname.replace(/^\/+|\/+$/g, '').split('/');
+    if (pathParts[0]?.toLowerCase() === 'verify' && pathParts[1]) {
+      pathIdentifier = decodeURIComponent(pathParts[1]);
+    }
+
+    // Hash regex match: e.g. #verify?id=...&token=...
+    const hashTokenMatch = hash.match(/token=([a-zA-Z0-9_-]+)/i);
+    const hashIdMatch = hash.match(/id=([a-zA-Z0-9_-]+)/i);
+
+    const token = tokenFromQuery || (hashTokenMatch ? hashTokenMatch[1] : null);
+    const id = idFromQuery || (hashIdMatch ? hashIdMatch[1] : null);
+
+    // Resolution priority per authoritative specification:
+    // If token is present and valid, token is the preferred identifier for verification.
+    // If token is absent but id is present, id is used.
+    const lookupIdentifier = token || id || pathIdentifier;
+    // Input display: show the printed ID if present, otherwise the token or path identifier
+    const displayIdentifier = id || token || pathIdentifier;
+
+    if (displayIdentifier) {
+      setTokenInput(displayIdentifier);
+    }
+    if (lookupIdentifier) {
+      handleVerifyToken(lookupIdentifier);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -387,6 +527,40 @@ export default function CertificateVerification({ onNavigate }) {
                     <p className="cert-scope-text">{credentialData.projectScope}</p>
                   </div>
                 )}
+
+                {(() => {
+                  const { verifyUrl, linkedInUrl } = buildVerificationAndLinkedInUrls(credentialData);
+                  return (
+                    <div className="cert-share-actions">
+                      <a
+                        href={linkedInUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="cert-linkedin-btn"
+                        aria-label="Add verified certificate to LinkedIn Licenses and Certifications"
+                      >
+                        <Award size={16} />
+                        <span>Add to LinkedIn Profile</span>
+                        <ExternalLink size={14} />
+                      </a>
+
+                      <button
+                        type="button"
+                        className="cert-copy-link-btn"
+                        onClick={() => {
+                          if (navigator?.clipboard?.writeText) {
+                            navigator.clipboard.writeText(verifyUrl);
+                            setCopiedLink(true);
+                            setTimeout(() => setCopiedLink(false), 2500);
+                          }
+                        }}
+                      >
+                        {copiedLink ? <Check size={15} /> : <Copy size={15} />}
+                        <span>{copiedLink ? 'Verification Link Copied' : 'Copy Official Verify Link'}</span>
+                      </button>
+                    </div>
+                  );
+                })()}
               </div>
 
               <div className="cert-result-footer">

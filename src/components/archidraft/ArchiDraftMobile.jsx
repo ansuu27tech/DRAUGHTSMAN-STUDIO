@@ -77,9 +77,9 @@ const ArchiDraftMobile = () => {
               aria-label="Access Archi Draft Multi-Platform Download Center"
             >
               <Download size={16} />
-              <span>Download Center (#download)</span>
+              <span>Official Download Center (#download)</span>
             </a>
-            <span className="ad-mobile-version-note">ANDROID v1.0.0 (BETA) • TABLETS & PHONES</span>
+            <span className="ad-mobile-version-note">WINDOWS v1.1.0 • WEB LIVE • ANDROID v1.0.0 APK</span>
           </div>
         </motion.div>
 

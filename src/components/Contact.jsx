@@ -135,20 +135,40 @@ const Contact = () => {
 
         // Honeypot spam check
         if (formState._gotcha) {
-            console.warn('Spam submission detected by honeypot.');
+            if (import.meta.env?.DEV) {
+                console.warn('Spam submission detected by honeypot.');
+            }
             setIsSuccess(true);
             return;
         }
 
-        // Client-side email validation
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(formState.email.trim())) {
-            setFormError('Please enter a valid email address.');
+        // Anti-spam submission cooldown (60 seconds per session)
+        try {
+            const lastSubmission = sessionStorage.getItem('ds_contact_cooldown');
+            if (lastSubmission && Date.now() - parseInt(lastSubmission, 10) < 60000) {
+                const waitSeconds = Math.ceil((60000 - (Date.now() - parseInt(lastSubmission, 10))) / 1000);
+                setFormError(`Please wait ${waitSeconds}s before submitting another inquiry.`);
+                return;
+            }
+        } catch {
+            // sessionStorage may be blocked in strict private browsing modes
+        }
+
+        // Strict input sanitization and length capping
+        const cleanName = (formState.name || '').trim().replace(/[<>]/g, '').slice(0, 100);
+        const cleanEmail = (formState.email || '').trim().slice(0, 254);
+        const cleanPhone = (formState.phone || '').trim().replace(/[^0-9+\s\-().]/g, '').slice(0, 30);
+        const cleanProjectType = (formState.projectDescription || '').trim().replace(/[<>]/g, '').slice(0, 100);
+        const cleanMessage = (formState.message || '').trim().replace(/<[^>]*>?/gm, '').slice(0, 3000);
+
+        if (!cleanName) {
+            setFormError('Please provide your name.');
             return;
         }
 
-        if (!formState.name.trim()) {
-            setFormError('Please provide your name.');
+        const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+        if (!emailRegex.test(cleanEmail)) {
+            setFormError('Please enter a valid email address.');
             return;
         }
 
@@ -157,12 +177,12 @@ const Contact = () => {
         try {
             // 1. Send via FormSubmit (email notification)
             const formData = new URLSearchParams();
-            formData.append('name', formState.name);
-            formData.append('email', formState.email);
-            formData.append('phone', formState.phone);
-            formData.append('projectType', formState.projectDescription);
-            formData.append('message', formState.message);
-            formData.append('_subject', `New Project Inquiry from ${formState.name}`);
+            formData.append('name', cleanName);
+            formData.append('email', cleanEmail);
+            formData.append('phone', cleanPhone);
+            formData.append('projectType', cleanProjectType);
+            formData.append('message', cleanMessage);
+            formData.append('_subject', `New Project Inquiry from ${cleanName}`);
             formData.append('_captcha', 'false');
             formData.append('_template', 'table');
 
@@ -177,14 +197,23 @@ const Contact = () => {
 
             // 2. Also save to Supabase via admin panel API (for dashboard visibility)
             postAPI('/contact', {
-                name: formState.name,
-                email: formState.email,
-                phone: formState.phone,
-                projectType: formState.projectDescription,
-                message: formState.message,
-            }).catch(err => console.warn('Failed to save to database:', err));
+                name: cleanName,
+                email: cleanEmail,
+                phone: cleanPhone,
+                projectType: cleanProjectType,
+                message: cleanMessage,
+            }).catch(err => {
+                if (import.meta.env?.DEV) {
+                    console.warn('Failed to save to database:', err);
+                }
+            });
 
             if (response.ok) {
+                try {
+                    sessionStorage.setItem('ds_contact_cooldown', Date.now().toString());
+                } catch {
+                    // Ignore storage errors
+                }
                 setIsSuccess(true);
                 setFormState({ name: '', email: '', phone: '', projectDescription: '', message: '' });
                 setProjectCategory('');
@@ -341,6 +370,7 @@ const Contact = () => {
                                     type="text"
                                     name="name"
                                     id="name"
+                                    maxLength={100}
                                     className="form-input"
                                     required
                                     value={formState.name}
@@ -355,6 +385,7 @@ const Contact = () => {
                                     type="email"
                                     name="email"
                                     id="email"
+                                    maxLength={254}
                                     className="form-input"
                                     required
                                     value={formState.email}
@@ -445,6 +476,7 @@ const Contact = () => {
                                         type="text"
                                         name="projectDescription"
                                         id="projectDescription"
+                                        maxLength={100}
                                         className="form-input"
                                         value={formState.projectDescription}
                                         onChange={handleChange}
@@ -461,6 +493,7 @@ const Contact = () => {
                                     name="message"
                                     id="message"
                                     rows="4"
+                                    maxLength={3000}
                                     className="form-input"
                                     value={formState.message}
                                     onChange={handleChange}

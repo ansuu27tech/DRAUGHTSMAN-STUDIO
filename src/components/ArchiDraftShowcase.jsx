@@ -1,10 +1,16 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { 
   ArrowRight, 
   Download, 
   ShieldCheck, 
   Play, 
+  Pause,
+  Volume2,
+  VolumeX,
+  Maximize2,
+  Minimize2,
+  RotateCcw,
   Sparkles, 
   MessageSquare, 
   Compass, 
@@ -14,24 +20,526 @@ import {
   Users
 } from 'lucide-react';
 import ArchiDraftWordmark from './archidraft/ArchiDraftWordmark';
+import './ArchiDraftShowcase.css';
+
+const DEFAULT_PRODUCT_FILM_SRC =
+  'https://archi-draft-worker.imserratex.workers.dev/api/public/media/archidraft-product-film.mp4';
+
+function formatFilmTime(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return '00:00';
+  const total = Math.floor(seconds);
+  const mins = Math.floor(total / 60);
+  const secs = total % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function ProductFilmStage({ videoSrc, posterSrc }) {
+  const stageRef = useRef(null);
+  const videoRef = useRef(null);
+  const hideTimerRef = useRef(null);
+
+  const [hasLoadedFrame, setHasLoadedFrame] = useState(false);
+  const [hasError, setHasError] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isMuted, setIsMuted] = useState(true);
+  const [isLooping, setIsLooping] = useState(true);
+  const [isEnded, setIsEnded] = useState(false);
+  const [userControlled, setUserControlled] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const [controlsVisible, setControlsVisible] = useState(true);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+
+  const clearHideTimer = useCallback(() => {
+    if (hideTimerRef.current) {
+      window.clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
+  }, []);
+
+  const revealControlsTemporarily = useCallback(() => {
+    setControlsVisible(true);
+    clearHideTimer();
+    hideTimerRef.current = window.setTimeout(() => {
+      if (!isHovered && !isMuted) {
+        setControlsVisible(false);
+      }
+    }, 2600);
+  }, [clearHideTimer, isHovered, isMuted]);
+
+  useEffect(() => clearHideTimer, [clearHideTimer]);
+
+  // Smooth muted ambient preview when scrolled into viewport; pause when scrolled away
+  useEffect(() => {
+    const el = stageRef.current;
+    const video = videoRef.current;
+    if (!el || !video || !videoSrc || hasError) return undefined;
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        if (entry.isIntersecting) {
+          if (!userControlled && !prefersReducedMotion && video.paused) {
+            video.muted = true;
+            const playPromise = video.play();
+            if (playPromise && typeof playPromise.catch === 'function') {
+              playPromise.catch(() => {});
+            }
+          }
+        } else if (!video.paused) {
+          video.pause();
+        }
+      },
+      { threshold: 0.3 }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [videoSrc, hasError, userControlled]);
+
+  useEffect(() => {
+    const handleFsChange = () => {
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      setIsFullscreen(Boolean(fsEl && fsEl === stageRef.current));
+    };
+    document.addEventListener('fullscreenchange', handleFsChange);
+    document.addEventListener('webkitfullscreenchange', handleFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFsChange);
+      document.removeEventListener('webkitfullscreenchange', handleFsChange);
+    };
+  }, []);
+
+  const handleTogglePlay = useCallback(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    setUserControlled(true);
+    setIsEnded(false);
+    if (video.paused || video.ended) {
+      if (video.ended) {
+        video.currentTime = 0;
+      }
+      const p = video.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } else {
+      video.pause();
+    }
+    revealControlsTemporarily();
+  }, [revealControlsTemporarily]);
+
+  const handlePlayWithAudioFromStart = useCallback(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    setUserControlled(true);
+    setIsEnded(false);
+    setIsLooping(false);
+    video.loop = false;
+    video.muted = false;
+    video.currentTime = 0;
+    const p = video.play();
+    if (p && typeof p.catch === 'function') p.catch(() => {});
+    revealControlsTemporarily();
+  }, [revealControlsTemporarily]);
+
+  const handleToggleMute = useCallback(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    setUserControlled(true);
+    const nextMuted = !video.muted;
+    video.muted = nextMuted;
+    if (!nextMuted) {
+      setIsLooping(false);
+      video.loop = false;
+      if (video.paused) {
+        const p = video.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
+    }
+    revealControlsTemporarily();
+  }, [revealControlsTemporarily]);
+
+  const handleRestart = useCallback(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    setUserControlled(true);
+    setIsEnded(false);
+    video.currentTime = 0;
+    const p = video.play();
+    if (p && typeof p.catch === 'function') p.catch(() => {});
+    revealControlsTemporarily();
+  }, [revealControlsTemporarily]);
+
+  const handleSeek = useCallback(
+    (e) => {
+      const video = videoRef.current;
+      if (!video) return;
+      const nextTime = Number(e.target.value);
+      if (Number.isFinite(nextTime)) {
+        video.currentTime = nextTime;
+        setCurrentTime(nextTime);
+        setIsEnded(false);
+        setUserControlled(true);
+      }
+      revealControlsTemporarily();
+    },
+    [revealControlsTemporarily]
+  );
+
+  const handleToggleFullscreen = useCallback(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    if (fsEl) {
+      if (document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      } else if (document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      }
+    } else if (stage.requestFullscreen) {
+      stage.requestFullscreen().catch(() => {});
+    } else if (stage.webkitRequestFullscreen) {
+      stage.webkitRequestFullscreen();
+    }
+  }, []);
+
+  const progressPct = duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
+  const showHudAndControls = isHovered || !isPlaying || isMuted || controlsVisible;
+  const showCenterMedallion = Boolean(videoSrc && !hasError && hasLoadedFrame && (!isPlaying || isEnded));
+
+  return (
+    <>
+      <div
+        ref={stageRef}
+        className={`ad-film-stage ${isFullscreen ? 'ad-film-stage--fullscreen' : ''}`}
+        onMouseEnter={() => {
+          setIsHovered(true);
+          setControlsVisible(true);
+          clearHideTimer();
+        }}
+        onMouseMove={revealControlsTemporarily}
+        onMouseLeave={() => {
+          setIsHovered(false);
+          if (!isMuted && isPlaying) {
+            setControlsVisible(false);
+          }
+        }}
+      >
+        {/* Architectural CAD Wireframe Layer (instant backdrop while buffering or if video unavailable) */}
+        <div
+          aria-hidden={Boolean(videoSrc && !hasError && hasLoadedFrame)}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            overflow: 'hidden',
+            zIndex: 1,
+            pointerEvents: 'none',
+          }}
+        >
+          <div style={{
+            position: 'absolute',
+            inset: 0,
+            backgroundImage: `
+              linear-gradient(to right, rgba(198, 169, 105, 0.04) 1px, transparent 1px),
+              linear-gradient(to bottom, rgba(198, 169, 105, 0.04) 1px, transparent 1px)
+            `,
+            backgroundSize: '24px 24px',
+          }} />
+
+          <svg
+            viewBox="0 0 1200 675"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              opacity: 0.22,
+            }}
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="cad-gold-grad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#C6A969" stopOpacity="0.8" />
+                <stop offset="100%" stopColor="#C6A969" stopOpacity="0.15" />
+              </linearGradient>
+              <linearGradient id="cad-beam-grad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stopColor="#C6A969" stopOpacity="0.1" />
+                <stop offset="50%" stopColor="#C6A969" stopOpacity="0.6" />
+                <stop offset="100%" stopColor="#C6A969" stopOpacity="0.1" />
+              </linearGradient>
+            </defs>
+            <line x1="80" y1="580" x2="1120" y2="580" stroke="url(#cad-beam-grad)" strokeWidth="1.5" />
+            <line x1="80" y1="588" x2="1120" y2="588" stroke="#C6A969" strokeWidth="0.5" strokeDasharray="3 9" opacity="0.4" />
+            <line x1="380" y1="120" x2="380" y2="580" stroke="url(#cad-gold-grad)" strokeWidth="1.2" />
+            <line x1="480" y1="100" x2="480" y2="580" stroke="url(#cad-gold-grad)" strokeWidth="1.2" />
+            <line x1="600" y1="80" x2="600" y2="580" stroke="url(#cad-gold-grad)" strokeWidth="1.5" />
+            <line x1="720" y1="100" x2="720" y2="580" stroke="url(#cad-gold-grad)" strokeWidth="1.2" />
+            <line x1="820" y1="120" x2="820" y2="580" stroke="url(#cad-gold-grad)" strokeWidth="1.2" />
+            <line x1="260" y1="300" x2="260" y2="580" stroke="url(#cad-gold-grad)" strokeWidth="0.8" strokeDasharray="4 4" />
+            <line x1="940" y1="300" x2="940" y2="580" stroke="url(#cad-gold-grad)" strokeWidth="0.8" strokeDasharray="4 4" />
+            {[140, 180, 220, 260, 300, 340, 380, 420, 460, 500, 540].map((y, idx) => (
+              <g key={y}>
+                <line
+                  x1={y < 300 ? 380 : 260}
+                  y1={y}
+                  x2={y < 300 ? 820 : 940}
+                  y2={y}
+                  stroke="#C6A969"
+                  strokeWidth={idx % 3 === 0 ? '1.2' : '0.6'}
+                  opacity={idx % 2 === 0 ? 0.7 : 0.4}
+                />
+                <circle cx={y < 300 ? 380 : 260} cy={y} r="1.5" fill="#C6A969" opacity="0.6" />
+                <circle cx={y < 300 ? 820 : 940} cy={y} r="1.5" fill="#C6A969" opacity="0.6" />
+              </g>
+            ))}
+            <polygon points="480,100 600,60 720,100" stroke="#C6A969" strokeWidth="1" fill="none" opacity="0.6" />
+            <line x1="600" y1="30" x2="600" y2="60" stroke="#C6A969" strokeWidth="1.5" />
+            <circle cx="600" cy="30" r="2" fill="#C6A969" />
+          </svg>
+
+          {!hasLoadedFrame && (
+            <div style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              textAlign: 'center',
+              gap: '0.9rem',
+              position: 'relative',
+              zIndex: 2,
+            }}>
+              <div style={{
+                width: '74px',
+                height: '74px',
+                borderRadius: '50%',
+                background: 'radial-gradient(circle at 35% 30%, #1a1e27 0%, #0d1017 75%, #05070a 100%)',
+                border: '1.5px solid #C6A969',
+                boxShadow: '0 0 25px rgba(198, 169, 105, 0.25)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '12px',
+              }}>
+                <img
+                  src="/archidraft/logo-mark-white.png"
+                  alt="ArchiDraft Official Brand Mark"
+                  style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                />
+              </div>
+              <div style={{
+                fontFamily: 'var(--font-mono, monospace)',
+                fontSize: '0.78rem',
+                letterSpacing: '3px',
+                color: '#C6A969',
+                fontWeight: 700,
+              }}>
+                {hasError ? 'ARCHIDRAFT // PRODUCT FILM' : 'INITIALIZING PRODUCT FILM…'}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Crisp Architectural Corner Registration Marks */}
+        <span className="ad-film-corner ad-film-corner--tl" aria-hidden="true" />
+        <span className="ad-film-corner ad-film-corner--tr" aria-hidden="true" />
+        <span className="ad-film-corner ad-film-corner--bl" aria-hidden="true" />
+        <span className="ad-film-corner ad-film-corner--br" aria-hidden="true" />
+
+        {/* Live Video Stream */}
+        {videoSrc && !hasError && (
+          <video
+            ref={videoRef}
+            className="ad-film-video"
+            src={videoSrc}
+            poster={posterSrc || undefined}
+            muted={isMuted}
+            loop={isLooping}
+            playsInline
+            preload="metadata"
+            onClick={handleTogglePlay}
+            onLoadedMetadata={(e) => {
+              if (Number.isFinite(e.currentTarget.duration)) {
+                setDuration(e.currentTarget.duration);
+              }
+            }}
+            onLoadedData={() => setHasLoadedFrame(true)}
+            onCanPlay={() => setHasLoadedFrame(true)}
+            onPlay={() => {
+              setIsPlaying(true);
+              setIsEnded(false);
+            }}
+            onPause={() => setIsPlaying(false)}
+            onEnded={() => {
+              setIsPlaying(false);
+              setIsEnded(true);
+              setControlsVisible(true);
+            }}
+            onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+            onVolumeChange={(e) => setIsMuted(e.currentTarget.muted)}
+            onError={() => setHasError(true)}
+            style={{ opacity: hasLoadedFrame ? 1 : 0 }}
+            aria-label="ArchiDraft Product Film"
+          >
+            Your browser does not support HTML5 video playback.
+          </video>
+        )}
+
+        {/* Top Studio Film HUD & Direct Audio Action */}
+        {videoSrc && !hasError && (
+          <div className={`ad-film-top-hud ${!showHudAndControls ? 'ad-film-top-hud--hidden' : ''}`}>
+            <div className="ad-film-badge">
+              <span className="ad-film-live-dot" aria-hidden="true" />
+              <span>ARCHIDRAFT // PRODUCT FILM</span>
+            </div>
+
+            {isMuted ? (
+              <button
+                type="button"
+                className="ad-film-audio-pill"
+                onClick={handlePlayWithAudioFromStart}
+                aria-label="Play product film from the beginning with sound"
+              >
+                <VolumeX size={14} />
+                <span>Play With Audio</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="ad-film-audio-pill ad-film-audio-pill--active"
+                onClick={handleToggleMute}
+                aria-label="Mute product film audio"
+              >
+                <Volume2 size={14} />
+                <span>Audio Active</span>
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Centered Play / Replay Medallion when paused or completed */}
+        {showCenterMedallion && (
+          <button
+            type="button"
+            className="ad-film-center-play"
+            onClick={isEnded ? handlePlayWithAudioFromStart : handleTogglePlay}
+            aria-label={isEnded ? 'Replay ArchiDraft Product Film' : 'Play ArchiDraft Product Film'}
+          >
+            <span className="ad-film-medallion">
+              <span className="ad-film-medallion-ring" aria-hidden="true" />
+              {isEnded ? (
+                <RotateCcw size={26} />
+              ) : (
+                <Play size={28} fill="#DFCAA0" color="#DFCAA0" style={{ marginLeft: '3px' }} />
+              )}
+            </span>
+            <span className="ad-film-center-caption">
+              {isEnded ? 'Replay Product Film' : 'Play Product Film'}
+            </span>
+          </button>
+        )}
+
+        {/* Studio Transport Controls */}
+        {videoSrc && !hasError && hasLoadedFrame && (
+          <div className={`ad-film-controls ${!showHudAndControls ? 'ad-film-controls--hidden' : ''}`}>
+            <div className="ad-film-progress-wrap">
+              <div className="ad-film-progress-track">
+                <div className="ad-film-progress-fill" style={{ width: `${progressPct}%` }} />
+                <div className="ad-film-progress-thumb" style={{ left: `${progressPct}%` }} />
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={duration || 30}
+                step={0.1}
+                value={currentTime}
+                onChange={handleSeek}
+                className="ad-film-progress-input"
+                aria-label="Seek product film timeline"
+              />
+            </div>
+
+            <div className="ad-film-controls-row">
+              <div className="ad-film-controls-group">
+                <button
+                  type="button"
+                  className="ad-film-icon-btn"
+                  onClick={handleTogglePlay}
+                  aria-label={isPlaying ? 'Pause film' : 'Play film'}
+                >
+                  {isPlaying ? <Pause size={15} /> : <Play size={15} fill="currentColor" />}
+                  <span className="ad-film-btn-label">{isPlaying ? 'Pause' : 'Play'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="ad-film-icon-btn"
+                  onClick={handleRestart}
+                  aria-label="Restart film from beginning"
+                  title="Restart from 00:00"
+                >
+                  <RotateCcw size={14} />
+                </button>
+
+                <div className="ad-film-timecode" aria-live="off">
+                  {formatFilmTime(currentTime)} <span>/ {formatFilmTime(duration)}</span>
+                </div>
+              </div>
+
+              <div className="ad-film-controls-group">
+                <button
+                  type="button"
+                  className="ad-film-icon-btn"
+                  onClick={handleToggleMute}
+                  aria-label={isMuted ? 'Unmute film audio' : 'Mute film audio'}
+                >
+                  {isMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+                  <span className="ad-film-btn-label">{isMuted ? 'Unmute' : 'Sound On'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="ad-film-icon-btn"
+                  onClick={handleToggleFullscreen}
+                  aria-label={isFullscreen ? 'Exit fullscreen' : 'View film in fullscreen'}
+                  title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+                >
+                  {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Subtle architectural spec bar beneath frame */}
+      <div className="ad-film-stage-footer">
+        <span>
+          <strong>OFFICIAL FILM</strong> // NINE-STAGE WORKSPACE OVERVIEW
+        </span>
+        <span>
+          <strong>DRAUGHTSMAN STUDIO</strong> × PIXELMINT STUDIO MVS
+        </span>
+      </div>
+    </>
+  );
+}
 
 /**
  * ArchiDraftShowcase — Premium Cinematic Product Showcase
- * 
- * Features:
- * 1. Prominent, bold ARCHI DRAFT brand header with architectural construction lines.
- * 2. Cinematic 16:9 product-film stage with CAD building wireframe, animated drafting scan,
- *    central brandmark illumination, and understated play cue.
- * 3. Future-proof video support: pass `videoSrc` and `posterSrc` to activate live playback.
- * 4. Three coordinated primary CTA buttons navigating to existing site sections:
- *    - Explore Platform (#archi-draft)
- *    - Download Center (#download)
- *    - Verify Certificate (#verify)
- * 5. Full, prestigious PIXMINT BOT Architectural Assistant showcase on the main page.
  */
 const ArchiDraftShowcase = ({ 
-  videoSrc = null, 
-  posterSrc = '/archidraft/blueprint.jpg' 
+  videoSrc = DEFAULT_PRODUCT_FILM_SRC, 
+  posterSrc = null 
 }) => {
   const containerRef = useRef(null);
 
@@ -180,299 +688,7 @@ const ArchiDraftShowcase = ({
         </motion.div>
 
         {/* ─── 2. CINEMATIC 16:9 PRODUCT-FILM STAGE ─── */}
-        <div style={{
-          width: '100%',
-          maxWidth: '1200px',
-          position: 'relative',
-          aspectRatio: '16 / 9',
-          borderRadius: '18px',
-          overflow: 'hidden',
-          background: 'radial-gradient(ellipse at 50% 45%, #0f131a 0%, #07090d 65%, #040507 100%)',
-          border: '1px solid rgba(198, 169, 105, 0.28)',
-          boxShadow: '0 30px 80px -15px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(198, 169, 105, 0.35), 0 0 40px rgba(198, 169, 105, 0.05)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center'
-        }}>
-          {videoSrc ? (
-            /* Live Production Video Element (When real video asset is supplied) */
-            <video
-              src={videoSrc}
-              poster={posterSrc}
-              controls
-              playsInline
-              preload="metadata"
-              style={{
-                width: '100%',
-                height: '100%',
-                objectFit: 'cover',
-                display: 'block'
-              }}
-              aria-label="ArchiDraft Product Film"
-            >
-              Your browser does not support the video tag.
-            </video>
-          ) : (
-            /* Premium Architectural Video Placeholder Composition */
-            <div style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              overflow: 'hidden'
-            }}>
-              {/* Internal Subtle CAD Blueprint Grid */}
-              <div style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                backgroundImage: `
-                  linear-gradient(to right, rgba(198, 169, 105, 0.04) 1px, transparent 1px),
-                  linear-gradient(to bottom, rgba(198, 169, 105, 0.04) 1px, transparent 1px)
-                `,
-                backgroundSize: '24px 24px',
-                pointerEvents: 'none'
-              }} />
-
-              {/* Faint Architectural Wireframe / CAD Building Visualization */}
-              <svg
-                viewBox="0 0 1200 675"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: 0,
-                  width: '100%',
-                  height: '100%',
-                  pointerEvents: 'none',
-                  opacity: 0.22
-                }}
-                aria-hidden="true"
-              >
-                <defs>
-                  <linearGradient id="cad-gold-grad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#C6A969" stopOpacity="0.8" />
-                    <stop offset="100%" stopColor="#C6A969" stopOpacity="0.15" />
-                  </linearGradient>
-                  <linearGradient id="cad-beam-grad" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0%" stopColor="#C6A969" stopOpacity="0.1" />
-                    <stop offset="50%" stopColor="#C6A969" stopOpacity="0.6" />
-                    <stop offset="100%" stopColor="#C6A969" stopOpacity="0.1" />
-                  </linearGradient>
-                </defs>
-
-                {/* Ground Level Axis Line */}
-                <line x1="80" y1="580" x2="1120" y2="580" stroke="url(#cad-beam-grad)" strokeWidth="1.5" />
-                <line x1="80" y1="588" x2="1120" y2="588" stroke="#C6A969" strokeWidth="0.5" strokeDasharray="3 9" opacity="0.4" />
-
-                {/* Main Structural Frame (High-Rise Elevation Wireframe) */}
-                {/* Primary Tower Columns */}
-                <line x1="380" y1="120" x2="380" y2="580" stroke="url(#cad-gold-grad)" strokeWidth="1.2" />
-                <line x1="480" y1="100" x2="480" y2="580" stroke="url(#cad-gold-grad)" strokeWidth="1.2" />
-                <line x1="600" y1="80" x2="600" y2="580" stroke="url(#cad-gold-grad)" strokeWidth="1.5" />
-                <line x1="720" y1="100" x2="720" y2="580" stroke="url(#cad-gold-grad)" strokeWidth="1.2" />
-                <line x1="820" y1="120" x2="820" y2="580" stroke="url(#cad-gold-grad)" strokeWidth="1.2" />
-
-                {/* Flanking Low-Rise Wings */}
-                <line x1="260" y1="300" x2="260" y2="580" stroke="url(#cad-gold-grad)" strokeWidth="0.8" strokeDasharray="4 4" />
-                <line x1="940" y1="300" x2="940" y2="580" stroke="url(#cad-gold-grad)" strokeWidth="0.8" strokeDasharray="4 4" />
-
-                {/* Horizontal Floor Slabs */}
-                {[140, 180, 220, 260, 300, 340, 380, 420, 460, 500, 540].map((y, idx) => (
-                  <g key={y}>
-                    <line 
-                      x1={y < 300 ? 380 : 260} 
-                      y1={y} 
-                      x2={y < 300 ? 820 : 940} 
-                      y2={y} 
-                      stroke="#C6A969" 
-                      strokeWidth={idx % 3 === 0 ? "1.2" : "0.6"} 
-                      opacity={idx % 2 === 0 ? 0.7 : 0.4} 
-                    />
-                    {/* Floor Level Datum Tick */}
-                    <circle cx={y < 300 ? 380 : 260} cy={y} r="1.5" fill="#C6A969" opacity="0.6" />
-                    <circle cx={y < 300 ? 820 : 940} cy={y} r="1.5" fill="#C6A969" opacity="0.6" />
-                  </g>
-                ))}
-
-                {/* Structural Cross-Bracing Struts (Wind Bracing) */}
-                <line x1="380" y1="340" x2="480" y2="420" stroke="#C6A969" strokeWidth="0.7" opacity="0.35" />
-                <line x1="480" y1="340" x2="380" y2="420" stroke="#C6A969" strokeWidth="0.7" opacity="0.35" />
-                <line x1="720" y1="340" x2="820" y2="420" stroke="#C6A969" strokeWidth="0.7" opacity="0.35" />
-                <line x1="820" y1="340" x2="720" y2="420" stroke="#C6A969" strokeWidth="0.7" opacity="0.35" />
-                <line x1="380" y1="420" x2="480" y2="500" stroke="#C6A969" strokeWidth="0.7" opacity="0.35" />
-                <line x1="480" y1="420" x2="380" y2="500" stroke="#C6A969" strokeWidth="0.7" opacity="0.35" />
-                <line x1="720" y1="420" x2="820" y2="500" stroke="#C6A969" strokeWidth="0.7" opacity="0.35" />
-                <line x1="820" y1="420" x2="720" y2="500" stroke="#C6A969" strokeWidth="0.7" opacity="0.35" />
-
-                {/* Crown Spire & Penthouse Geometry */}
-                <polygon points="480,100 600,60 720,100" stroke="#C6A969" strokeWidth="1" fill="none" opacity="0.6" />
-                <line x1="600" y1="30" x2="600" y2="60" stroke="#C6A969" strokeWidth="1.5" />
-                <circle cx="600" cy="30" r="2" fill="#C6A969" />
-
-                {/* Radial Perspective Guide Rays from Spire */}
-                <line x1="600" y1="30" x2="160" y2="580" stroke="#C6A969" strokeWidth="0.4" strokeDasharray="2 8" opacity="0.25" />
-                <line x1="600" y1="30" x2="1040" y2="580" stroke="#C6A969" strokeWidth="0.4" strokeDasharray="2 8" opacity="0.25" />
-              </svg>
-
-              {/* Restrained Animated Drafting Line (Slow Horizontal Scan) */}
-              <motion.div
-                animate={{ x: ['-20%', '120%'], opacity: [0, 0.45, 0] }}
-                transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  bottom: 0,
-                  width: '80px',
-                  background: 'linear-gradient(90deg, transparent, rgba(198, 169, 105, 0.12), transparent)',
-                  pointerEvents: 'none',
-                  zIndex: 1
-                }}
-              />
-
-              {/* Corner Registration Crosshairs */}
-              <span style={{ position: 'absolute', top: '16px', left: '18px', fontFamily: 'monospace', fontSize: '0.66rem', color: 'rgba(198, 169, 105, 0.45)', pointerEvents: 'none' }}>+ 16:9 // 4K STAGE</span>
-              <span style={{ position: 'absolute', top: '16px', right: '18px', fontFamily: 'monospace', fontSize: '0.66rem', color: 'rgba(198, 169, 105, 0.45)', pointerEvents: 'none' }}>CAD WIREFRAME +</span>
-              <span style={{ position: 'absolute', bottom: '16px', left: '18px', fontFamily: 'monospace', fontSize: '0.66rem', color: 'rgba(198, 169, 105, 0.45)', pointerEvents: 'none' }}>+ ARCHI DRAFT</span>
-              <span style={{ position: 'absolute', bottom: '16px', right: '18px', fontFamily: 'monospace', fontSize: '0.66rem', color: 'rgba(198, 169, 105, 0.45)', pointerEvents: 'none' }}>STUDIO ATELIER +</span>
-
-              {/* ─── CENTERPIECE COMPOSITION ─── */}
-              <div style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                textAlign: 'center',
-                gap: '1rem',
-                position: 'relative',
-                zIndex: 3
-              }}>
-                {/* Brandmark Disc with Rotating Precision Calibration Ring */}
-                <div style={{
-                  position: 'relative',
-                  width: 'clamp(84px, 9vw, 110px)',
-                  height: 'clamp(84px, 9vw, 110px)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}>
-                  {/* Outer Pulsing Amber Glow */}
-                  <motion.div
-                    animate={{ scale: [1, 1.06, 1], opacity: [0.35, 0.6, 0.35] }}
-                    transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
-                    style={{
-                      position: 'absolute',
-                      width: '100%',
-                      height: '100%',
-                      borderRadius: '50%',
-                      background: 'radial-gradient(circle, rgba(198, 169, 105, 0.35) 0%, transparent 70%)',
-                      filter: 'blur(20px)',
-                      zIndex: 0
-                    }}
-                  />
-
-                  {/* Rotating Precision Drafting Ring */}
-                  <motion.div
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 50, repeat: Infinity, ease: 'linear' }}
-                    style={{
-                      position: 'absolute',
-                      top: '-6px',
-                      left: '-6px',
-                      right: '-6px',
-                      bottom: '-6px',
-                      borderRadius: '50%',
-                      border: '1px dashed rgba(198, 169, 105, 0.35)',
-                      pointerEvents: 'none',
-                      zIndex: 1
-                    }}
-                  />
-
-                  {/* Core Brandmark Disc */}
-                  <div style={{
-                    width: '85%',
-                    height: '85%',
-                    borderRadius: '50%',
-                    background: 'radial-gradient(circle at 35% 30%, #1a1e27 0%, #0d1017 75%, #05070a 100%)',
-                    border: '1.5px solid #C6A969',
-                    boxShadow: '0 0 25px rgba(198, 169, 105, 0.3), inset 0 0 15px rgba(0, 0, 0, 0.85)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    position: 'relative',
-                    zIndex: 2,
-                    padding: '14px'
-                  }}>
-                    <img
-                      src="/archidraft/logo-mark-white.png"
-                      alt="ArchiDraft Official Brand Mark"
-                      style={{
-                        width: '100%',
-                        height: '100%',
-                        objectFit: 'contain',
-                        filter: 'drop-shadow(0 2px 8px rgba(0, 0, 0, 0.8))'
-                      }}
-                    />
-                  </div>
-                </div>
-
-                {/* Subtle Play Cue Visual Indicator */}
-                <div style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '7px',
-                  padding: '4px 12px',
-                  borderRadius: '100px',
-                  background: 'rgba(198, 169, 105, 0.08)',
-                  border: '1px solid rgba(198, 169, 105, 0.25)',
-                  color: '#C6A969'
-                }}>
-                  <Play size={10} fill="#C6A969" color="#C6A969" />
-                  <span style={{
-                    fontFamily: 'var(--font-mono, monospace)',
-                    fontSize: '0.62rem',
-                    letterSpacing: '1.5px',
-                    textTransform: 'uppercase',
-                    fontWeight: 600
-                  }}>
-                    FILM PREVIEW
-                  </span>
-                </div>
-
-                {/* Tasteful Label */}
-                <div>
-                  <h3 style={{
-                    fontFamily: 'var(--font-mono, monospace)',
-                    fontSize: 'clamp(0.82rem, 1.3vw, 1.02rem)',
-                    letterSpacing: '3.5px',
-                    textTransform: 'uppercase',
-                    color: '#C6A969',
-                    fontWeight: 700,
-                    margin: '0 0 4px 0'
-                  }}>
-                    ARCHIDRAFT // PRODUCT FILM
-                  </h3>
-                  <div style={{
-                    fontFamily: 'var(--font-mono, monospace)',
-                    fontSize: '0.68rem',
-                    letterSpacing: '2px',
-                    color: 'rgba(255, 255, 255, 0.45)',
-                    textTransform: 'uppercase'
-                  }}>
-                    OFFICIAL WORKSPACE MOTION GRAPHIC
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
+        <ProductFilmStage videoSrc={videoSrc} posterSrc={posterSrc} />
 
         {/* ─── 3. THREE POLISHED CTA BUTTONS BENEATH THE VIDEO ─── */}
         <div style={{

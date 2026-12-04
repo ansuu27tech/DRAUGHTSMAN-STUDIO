@@ -5,11 +5,57 @@
 
 // Google Play Store URL
 export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.draughtsmanstudio.archidraft';
+export const WEB_APP_URL = 'https://archidraft-app.pages.dev/#/landing';
+export const OFFICIAL_DOWNLOAD_CENTER_URL = 'https://archidraft.draughtsmanstudio.com/download';
 
 // Verified support & contact details
 export const SUPPORT_EMAIL = 'support@draughtsmanstudio.com';
+export const GRIEVANCE_EMAIL = 'support@draughtsmanstudio.com';
 export const STUDIO_WEBSITE = 'https://draughtsmanstudio.com';
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.1.0';
+
+export const LEGAL_ROUTE_MAP = {
+  terms: 'archi-draft-terms',
+  legal: 'archi-draft-terms',
+  privacy: 'archi-draft-privacy',
+  deletion: 'archi-draft-deletion',
+  'verification-policy': 'archi-draft-verification-policy',
+  verification: 'archi-draft-verification-policy',
+  'ai-disclaimer': 'archi-draft-ai-disclaimer',
+  ai: 'archi-draft-ai-disclaimer',
+  'engineering-disclaimer': 'archi-draft-engineering-disclaimer',
+  engineering: 'archi-draft-engineering-disclaimer',
+  'ip-policy': 'archi-draft-ip-policy',
+  ip: 'archi-draft-ip-policy',
+  copyright: 'archi-draft-ip-policy',
+  'revision-policy': 'archi-draft-revision-policy',
+  revision: 'archi-draft-revision-policy',
+  'refund-policy': 'archi-draft-refund-policy',
+  refund: 'archi-draft-refund-policy',
+};
+
+export function resolveLegalViewFromToken(rawToken) {
+  const token = (rawToken || '').replace(/^#/, '').trim().toLowerCase();
+  if (!token) return null;
+  if (LEGAL_ROUTE_MAP[token]) return LEGAL_ROUTE_MAP[token];
+  if (token.startsWith('archi-draft-')) {
+    const suffix = token.slice('archi-draft-'.length);
+    if (LEGAL_ROUTE_MAP[suffix]) return LEGAL_ROUTE_MAP[suffix];
+  }
+  return null;
+}
+
+export const LEGAL_PAGES = {
+  privacy: 'archi-draft-privacy',
+  terms: 'archi-draft-terms',
+  deletion: 'archi-draft-deletion',
+  verificationPolicy: 'archi-draft-verification-policy',
+  aiDisclaimer: 'archi-draft-ai-disclaimer',
+  engineeringDisclaimer: 'archi-draft-engineering-disclaimer',
+  ipPolicy: 'archi-draft-ip-policy',
+  revisionPolicy: 'archi-draft-revision-policy',
+  refundPolicy: 'archi-draft-refund-policy',
+};
 
 // Navigation items
 export const NAV_ITEMS = [
@@ -21,13 +67,6 @@ export const NAV_ITEMS = [
   { id: 'ad-mobile', label: 'Mobile App' },
   { id: 'ad-faq', label: 'FAQ' },
 ];
-
-// Legal pages accessible from hash
-export const LEGAL_PAGES = {
-  privacy: 'archi-draft-privacy',
-  terms: 'archi-draft-terms',
-  deletion: 'archi-draft-deletion',
-};
 
 // Verified 9-Stage Workflow with engineering metadata
 export const WORKFLOW_STAGES = [
@@ -216,7 +255,7 @@ export const FEATURE_STORIES = [
     tag: 'REDLINE AUDIT',
     desc: 'Every redline iteration preserves full contextual history.',
     detail: 'Track sheet revisions across structured review cycles. Visual side-by-side comparison highlights geometry delta, markup notes, and author sign-offs with cryptographic integrity.',
-    metric: 'Max 3 Revision Cycles'
+    metric: '2 Included Rounds'
   },
   {
     num: '04',
@@ -269,7 +308,7 @@ export const FAQ_ITEMS = [
   {
     category: 'Roles & Workflow',
     q: 'How does the revision and redline cycle work?',
-    a: 'Drawings go through structured review cycles. The engineer reviews submitted sheets, adds redline annotations, and specifies required corrections. The draughtsman refines the drawings up to 3 structured rounds before final approval.',
+    a: 'Drawings go through structured review cycles. Standard project briefs include two (2) revision rounds within the original project scope; out-of-scope additions follow our published Project Revision Policy.',
   },
   {
     category: 'Platform',
@@ -278,8 +317,8 @@ export const FAQ_ITEMS = [
   },
   {
     category: 'Mobile & Cloud',
-    q: 'Is Archi Draft available on mobile devices?',
-    a: 'Yes. The Archi Draft mobile application is built specifically for Android and is available on Google Play, providing on-site drawing inspection, review notifications, and project tracking on the go.',
+    q: 'Where can I use or download Archi Draft?',
+    a: 'Archi Draft is live on Windows Desktop (v1.1.0 Setup .exe), with Android (Google Play Store pending) and additional platforms tracked in the Official Download Center at #download.',
   },
   {
     category: 'Certification & Trust',
@@ -294,6 +333,6 @@ export const FAQ_ITEMS = [
   {
     category: 'Support & Privacy',
     q: 'How can users contact support or request account deletion?',
-    a: 'Users can contact our technical engineering team at support@draughtsmanstudio.com or call +91 91765 61515. Account and data deletion requests can be submitted via email and are processed within 7 business days per our privacy policy.',
+    a: 'Users can contact our technical engineering team and Grievance Redressal Desk at support@draughtsmanstudio.com. Account and data deletion requests are handled per our Claimed & Effective Privacy Policy (#privacy) and Account Erasure Protocol (#deletion).',
   },
 ];

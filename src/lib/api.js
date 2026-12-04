@@ -7,7 +7,9 @@ const RAW_API_BASE_URL = (typeof import.meta !== 'undefined' && import.meta.env)
 // Strip trailing slash if present
 const API_BASE_URL = RAW_API_BASE_URL.replace(/\/+$/, '');
 
-const RAW_WORKER_API_URL = (typeof import.meta !== 'undefined' && import.meta.env) ? import.meta.env.VITE_WORKER_API_URL || '' : '';
+const RAW_WORKER_API_URL = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_WORKER_API_URL)
+  ? import.meta.env.VITE_WORKER_API_URL
+  : 'https://archi-draft-worker.imserratex.workers.dev';
 const WORKER_BASE_URL = RAW_WORKER_API_URL.replace(/\/+$/, '');
 
 export const API_CONFIG = {

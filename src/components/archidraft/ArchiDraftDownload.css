@@ -73,6 +73,7 @@
   cursor: pointer;
   transition: all 0.25s ease;
   min-height: 48px;
+  text-decoration: none;
 }
 
 .ad-download-back-btn:hover {
@@ -424,6 +425,12 @@
   border: 1px solid rgba(56, 189, 248, 0.3);
 }
 
+.ad-status-pill--emerald {
+  background: rgba(16, 185, 129, 0.14);
+  color: #34D399;
+  border: 1px solid rgba(16, 185, 129, 0.38);
+}
+
 .ad-status-pill--neutral {
   background: rgba(255, 255, 255, 0.05);
   color: #9C9A92;
@@ -573,6 +580,7 @@
   cursor: pointer;
   transition: all 0.25s cubic-bezier(0.25, 1, 0.5, 1);
   min-height: 48px;
+  text-decoration: none;
 }
 
 .ad-secondary-action-btn:hover {

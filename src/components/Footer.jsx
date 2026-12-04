@@ -17,7 +17,9 @@ const Footer = () => {
                             : data.socials_json;
                         setSocials(parsed);
                     } catch (e) {
-                        console.warn('Failed to parse socials_json:', e);
+                        if (import.meta.env?.DEV) {
+                            console.warn('Failed to parse socials_json:', e);
+                        }
                     }
                 }
             }

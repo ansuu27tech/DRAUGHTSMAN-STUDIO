@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import ArchiDraft from './components/archidraft/ArchiDraft';
+import { resolveLegalViewFromToken } from './components/archidraft/archidraft.config';
 import PixmintBot from './components/pixmint/PixmintBot';
 
 /**
@@ -16,14 +17,8 @@ function resolveArchiDraftView() {
   const hashParams = hashQuery ? new URLSearchParams(hashQuery) : null;
 
   const docParam = (hashParams?.get('doc') || searchParams.get('doc') || '').toLowerCase();
-  if (docParam) {
-    if (docParam === 'privacy') return 'archi-draft-privacy';
-    if (docParam === 'terms' || docParam === 'legal') return 'archi-draft-terms';
-    if (docParam === 'deletion') return 'archi-draft-deletion';
-    if (docParam === 'verification-policy' || docParam === 'verification') return 'archi-draft-verification-policy';
-    if (docParam === 'ai-disclaimer' || docParam === 'ai') return 'archi-draft-ai-disclaimer';
-    if (docParam === 'ip-policy' || docParam === 'ip' || docParam === 'copyright') return 'archi-draft-ip-policy';
-  }
+  const docLegalView = resolveLegalViewFromToken(docParam);
+  if (docLegalView) return docLegalView;
 
   const activeToken = hash ? hash : rawPath;
 
@@ -33,12 +28,8 @@ function resolveArchiDraftView() {
   if (activeToken === 'download' || activeToken === 'downloads' || activeToken === 'get-archidraft') {
     return 'archi-draft-download';
   }
-  if (activeToken === 'privacy') return 'archi-draft-privacy';
-  if (activeToken === 'terms' || activeToken === 'legal') return 'archi-draft-terms';
-  if (activeToken === 'deletion') return 'archi-draft-deletion';
-  if (activeToken === 'verification-policy') return 'archi-draft-verification-policy';
-  if (activeToken === 'ai-disclaimer') return 'archi-draft-ai-disclaimer';
-  if (activeToken === 'ip-policy' || activeToken === 'copyright' || activeToken === 'archi-draft-ip-policy') return 'archi-draft-ip-policy';
+  const legalView = resolveLegalViewFromToken(activeToken);
+  if (legalView) return legalView;
   if (activeToken.startsWith('archi-draft')) return activeToken;
 
   return 'archi-draft';
@@ -98,36 +89,15 @@ export default function ArchiDraftApp() {
     }
 
     // Legal Documents
-    if (target === 'legal' || target === 'terms' || target === 'archi-draft-terms') {
-      if (window.location.pathname !== '/terms') {
-        window.history.pushState(null, '', '/terms');
+    const legalView = resolveLegalViewFromToken(target);
+    if (legalView) {
+      const slug = legalView.replace('archi-draft-', '');
+      const cleanPath = `/${slug}`;
+      if (window.location.pathname !== cleanPath) {
+        window.history.pushState(null, '', cleanPath);
       }
-      setCurrentView('archi-draft-terms');
+      setCurrentView(legalView);
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-      return;
-    }
-
-    if (target === 'privacy' || target === 'archi-draft-privacy') {
-      if (window.location.pathname !== '/privacy') {
-        window.history.pushState(null, '', '/privacy');
-      }
-      setCurrentView('archi-draft-privacy');
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-      return;
-    }
-
-    if (target === 'deletion' || target === 'archi-draft-deletion') {
-      if (window.location.pathname !== '/deletion') {
-        window.history.pushState(null, '', '/deletion');
-      }
-      setCurrentView('archi-draft-deletion');
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-      return;
-    }
-
-    if (target.startsWith('archi-draft-')) {
-      window.location.hash = target;
-      setCurrentView(resolveArchiDraftView());
       return;
     }
 

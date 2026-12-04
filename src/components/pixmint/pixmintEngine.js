@@ -202,21 +202,21 @@ const KNOWLEDGE_BASE = [
     title: 'Archi Draft Multi-Platform Download Center',
     docRef: 'Official Download Center (#download)',
     answer:
-      'You can access the official **Archi Draft Multi-Platform Download Center** directly at [#download](#download).\n\n**Current Platform Statuses:**\n- **Android**: Closed Private Beta (v1.0.0 Build 1). Google Play Store compliance review is underway. Request an invite to our Internal Testing track.\n- **Windows Desktop**: Active development (.msi / .exe packaging with direct GPU DirectX 11 pipeline targeted for early 2027). Waitlist open.\n- **Web Workstation**: Staging preview running WebAssembly & WebGL CanvasKit in modern desktop browsers.\n- **iOS & iPadOS**: TestFlight pipeline planned following Android general availability.\n\nVisit [#download](#download) to reserve beta access or join official waitlists.',
+      'You can access the official **Archi Draft Multi-Platform Download Center** directly at [#download](#download) (`https://archidraft.draughtsmanstudio.com/download`).\n\n**Current Releases & Status:**\n- **Windows Desktop (v1.1.0 x64)**: Official per-user **Setup `.exe`** (no admin UAC prompt) available now for direct download with published SHA-256 checksum, alongside Microsoft Store packaging (`PIXELMINTSTUDIOMVS.ARCHIDRAFT` · Store ID `9N4SB28DL6BD`).\n- **Android (Coming Soon)**: Official Google Play Store release in preparation; Beta invites available via `support@draughtsmanstudio.com`.\n- **iOS & macOS**: Planned roadmap targets.',
   },
   {
     keywords: ['install on android', 'how to install on android', 'android apk', 'play store', 'google play', 'android download'],
-    title: 'Android App Installation & Testing Track Status',
+    title: 'Android App & Google Play Beta',
     docRef: 'download.config.js #Android',
     answer:
-      '**Archi Draft for Android** (Package: `com.draughtsmanstudio.archi_draft`, v1.0.0 Build 1) is currently distributed via Google Play Console Closed Testing.\n\nTo install the app on your Android device:\n1. Head to [#download](#download) and submit your Google Play account email under "Request Beta Access".\n2. You will receive an invitation link to the **Google Play Internal Testing Track**.\n3. Accept the invitation to download and receive automatic OTA updates directly from Google Play.\n\n*Security Note: Draughtsman Studio does not distribute unsigned APKs through third-party mirrors.*',
+      '**Archi Draft for Android** (`com.draughtsmanstudio.archi_draft`) is currently in preparation for Google Play Store publication (direct APK downloads are paused temporarily). You can request Google Play Internal Testing access via `#download` or `support@draughtsmanstudio.com`.',
   },
   {
     keywords: ['windows', 'is archi draft available for windows', 'windows download', 'pc', 'desktop', 'windows app'],
-    title: 'Windows Desktop Release Roadmap',
-    docRef: 'docs/04_development/TECH_STACK.md #Windows',
+    title: 'Windows Desktop Release (v1.1.0)',
+    docRef: 'download.config.js #Windows',
     answer:
-      '**Archi Draft Windows Desktop** is currently in active development. As detailed in our technical stack, the mobile Android client was completed first, and the Windows desktop client (.msi / Inno Setup installer) is scheduled next.\n\nThe desktop release will feature multi-monitor CAD drafting, native DirectX 11 GPU acceleration, and hardware digitizer stylus support. Join the official Windows waitlist at [#download](#download) to receive early beta builds.',
+      '**Archi Draft Windows Desktop v1.1.0 (x64)** is live today at [#download](#download) as a standard per-user **Setup `.exe`** (no UAC admin elevation required, Start Menu & Desktop shortcuts included), with its SHA-256 checksum published on the Official Download Center and Store packaging (`PIXELMINTSTUDIOMVS.ARCHIDRAFT` · Store ID `9N4SB28DL6BD`) prepared for Microsoft Store.',
   },
   {
     keywords: ['system requirements', 'requirements', 'specs', 'minimum requirements', 'hardware specs', 'pc requirements'],
@@ -338,7 +338,9 @@ export async function queryPixmintBot({ prompt, role = 'guest', _history = [] })
         };
       }
     } catch (err) {
-      console.warn('PIXMINT BOT remote worker unreachable, falling back to local grounded knowledge:', err);
+      if (import.meta.env?.DEV) {
+        console.warn('PIXMINT BOT remote worker unreachable, falling back to local grounded knowledge:', err);
+      }
     }
   }
 

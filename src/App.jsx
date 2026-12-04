@@ -17,6 +17,7 @@ import ArchitecturalLayout from './components/ArchitecturalLayout';
 import Scene3D from './components/3d/Scene3D';
 import ThemeToggle from './components/ThemeToggle';
 import ArchiDraftShowcase from './components/ArchiDraftShowcase';
+import { resolveLegalViewFromToken } from './components/archidraft/archidraft.config';
 
 // Lazy-load Archi Draft — only fetched when navigating to #archi-draft
 const ArchiDraft = lazy(() => import('./components/archidraft/ArchiDraft'));
@@ -45,14 +46,8 @@ function resolveCurrentView() {
   const hashParams = hashQuery ? new URLSearchParams(hashQuery) : null;
 
   const docParam = (hashParams?.get('doc') || searchParams.get('doc') || '').toLowerCase();
-  if (docParam) {
-    if (docParam === 'privacy') return 'archi-draft-privacy';
-    if (docParam === 'terms' || docParam === 'legal') return 'archi-draft-terms';
-    if (docParam === 'deletion') return 'archi-draft-deletion';
-    if (docParam === 'verification-policy' || docParam === 'verification') return 'archi-draft-verification-policy';
-    if (docParam === 'ai-disclaimer' || docParam === 'ai') return 'archi-draft-ai-disclaimer';
-    if (docParam === 'ip-policy' || docParam === 'ip' || docParam === 'copyright') return 'archi-draft-ip-policy';
-  }
+  const docLegalView = resolveLegalViewFromToken(docParam);
+  if (docLegalView) return docLegalView;
 
   // Explicit home request via hash (e.g. #home or #hero)
   if (hash === 'home' || hash === 'hero') {
@@ -78,15 +73,17 @@ function resolveCurrentView() {
     }
   }
 
-  if (!activeToken || activeToken === 'home') return 'home';
-  if (activeToken === 'verify' || activeToken === 'certificate' || activeToken === 'certificate-verification') return 'verify';
+  if (
+    activeToken === 'verify' ||
+    activeToken === 'certificate' ||
+    activeToken === 'certificate-verification' ||
+    activeToken.startsWith('verify/') ||
+    activeToken.startsWith('certificate/') ||
+    activeToken.startsWith('certificate-verification/')
+  ) return 'verify';
   if (activeToken === 'download' || activeToken === 'downloads' || activeToken === 'get-archidraft') return 'archi-draft-download';
-  if (activeToken === 'privacy') return 'archi-draft-privacy';
-  if (activeToken === 'terms' || activeToken === 'legal') return 'archi-draft-terms';
-  if (activeToken === 'deletion') return 'archi-draft-deletion';
-  if (activeToken === 'verification-policy') return 'archi-draft-verification-policy';
-  if (activeToken === 'ai-disclaimer') return 'archi-draft-ai-disclaimer';
-  if (activeToken === 'ip-policy' || activeToken === 'copyright' || activeToken === 'archi-draft-ip-policy') return 'archi-draft-ip-policy';
+  const legalView = resolveLegalViewFromToken(activeToken);
+  if (legalView) return legalView;
   if (activeToken === 'archi-draft' || activeToken === 'archidraft') return 'archi-draft';
   if (activeToken.startsWith('archi-draft')) return activeToken;
 
@@ -144,7 +141,7 @@ function App() {
       const rawHash = window.location.hash.replace('#', '').trim();
       const hashOnly = rawHash.split('?')[0].toLowerCase();
       const rawPath = window.location.pathname.replace(/^\/+|\/+$/g, '').trim().toLowerCase();
-      const activeToken = (hashOnly && hashOnly !== 'home') ? hashOnly : rawPath;
+      void rawPath;
 
       if (view === 'home') {
         // Navigating back to home: never show intro again
@@ -251,17 +248,19 @@ function App() {
       return;
     }
 
-    if (target === 'legal' || target === 'terms' || target === 'archi-draft-terms') {
-      if (window.location.pathname !== '/legal') {
-        window.history.pushState(null, '', '/legal');
+    const legalView = resolveLegalViewFromToken(target);
+    if (legalView) {
+      const slug = legalView.replace('archi-draft-', '');
+      if (window.location.pathname !== `/${slug}`) {
+        window.history.pushState(null, '', `/${slug}`);
       }
-      setCurrentView('archi-draft-terms');
+      setCurrentView(legalView);
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       return;
     }
 
-    if (target.startsWith('archi-draft-') || target === 'privacy' || target === 'deletion') {
-      window.location.hash = target;
+    if (target.startsWith('archi-draft-')) {
+      window.location.assign(`#${target}`);
       setCurrentView(resolveCurrentView());
       return;
     }

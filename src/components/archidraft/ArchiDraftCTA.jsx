@@ -33,6 +33,12 @@ const ArchiDraftCTA = ({ onNavigate }) => {
             <a
               href="#download"
               className="ad-btn ad-btn--champagne ad-btn--large"
+              onClick={(e) => {
+                if (onNavigate) {
+                  e.preventDefault();
+                  onNavigate('download');
+                }
+              }}
               aria-label="Open Official Multi-Platform Download Center"
             >
               <Download size={18} />
@@ -42,6 +48,12 @@ const ArchiDraftCTA = ({ onNavigate }) => {
             <a
               href="#verify"
               className="ad-btn ad-btn--ghost ad-btn--large"
+              onClick={(e) => {
+                if (onNavigate) {
+                  e.preventDefault();
+                  onNavigate('verify');
+                }
+              }}
               aria-label="Verify Certificate"
             >
               <ShieldCheck size={18} />
@@ -71,7 +83,7 @@ const ArchiDraftCTA = ({ onNavigate }) => {
 
           <div className="ad-cta-footer-telemetry">
             <span>DRAUGHTSMAN STUDIO • PIXELMINT STUDIO MVS</span>
-            <span>BUILD VERIFIED: 2026.1 // PRODUCTION</span>
+            <span>BUILD VERIFIED: v1.1.0 // PRODUCTION</span>
           </div>
         </motion.div>
       </div>

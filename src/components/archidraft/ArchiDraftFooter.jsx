@@ -1,19 +1,35 @@
 import React from 'react';
 import { NAV_ITEMS, SUPPORT_EMAIL } from './archidraft.config';
-import { ShieldCheck, ArrowRight, ExternalLink, Shield, FileText, Award, Bot, UserX, Lock } from 'lucide-react';
+import {
+  ShieldCheck,
+  ArrowRight,
+  ExternalLink,
+  Shield,
+  FileText,
+  Award,
+  Bot,
+  UserX,
+  Lock,
+  HardHat,
+  RefreshCw,
+  CreditCard,
+} from 'lucide-react';
 import ArchiDraftWordmark from './ArchiDraftWordmark';
 
 const LEGAL_LINKS = [
-  { id: 'privacy', label: 'Privacy Policy', hash: 'privacy', icon: Shield },
-  { id: 'terms', label: 'Terms of Service', hash: 'terms', icon: FileText },
-  { id: 'deletion', label: 'Account & Data Erasure', hash: 'deletion', icon: UserX },
+  { id: 'privacy', label: 'Privacy Policy (DPDP 2023)', hash: 'privacy', icon: Shield },
+  { id: 'terms', label: 'Platform Terms of Service', hash: 'terms', icon: FileText },
+  { id: 'ai-disclaimer', label: 'PIXMINT AI Disclaimer', hash: 'ai-disclaimer', icon: Bot },
+  { id: 'engineering-disclaimer', label: 'Engineering Disclaimer', hash: 'engineering-disclaimer', icon: HardHat },
+  { id: 'ip-policy', label: 'CAD Ownership & IP', hash: 'ip-policy', icon: Lock },
+  { id: 'revision-policy', label: 'Revision & Correction Policy', hash: 'revision-policy', icon: RefreshCw },
+  { id: 'refund-policy', label: 'Subscription & Refund Policy', hash: 'refund-policy', icon: CreditCard },
   { id: 'verification-policy', label: 'Certificate Verification Policy', hash: 'verification-policy', icon: Award },
-  { id: 'ai-disclaimer', label: 'AI Usage & PIXMINT Disclaimer', hash: 'ai-disclaimer', icon: Bot },
-  { id: 'ip-policy', label: 'Drawing IP & Copyright', hash: 'archi-draft-ip-policy', icon: Lock },
+  { id: 'deletion', label: 'Account & Data Erasure', hash: 'deletion', icon: UserX },
 ];
 
 const PLATFORM_LINKS = [
-  { label: 'Download Center', hash: 'download', badge: 'v1.0' },
+  { label: 'Download Center', hash: 'download', badge: 'v1.1.0' },
   { label: 'Verify Certificate', hash: 'verify', badge: 'Verifiable' },
   { label: 'Studio Heritage', hash: 'ad-studio' },
   { label: 'Account Deletion Protocol', hash: 'deletion' },
@@ -38,7 +54,7 @@ const ArchiDraftFooter = ({ onNavigate }) => {
 
     const isSubdomain = typeof window !== 'undefined' && window.location.hostname.toLowerCase().startsWith('archidraft.');
     if (isSubdomain && (targetHash === 'home' || targetHash === 'hero' || targetHash === 'studio')) {
-      window.location.href = 'https://www.draughtsmanstudio.com/';
+      window.location.assign('https://www.draughtsmanstudio.com/');
       return;
     }
 
@@ -49,7 +65,7 @@ const ArchiDraftFooter = ({ onNavigate }) => {
         window.history.pushState(null, '', '/');
         window.dispatchEvent(new PopStateEvent('popstate'));
       } else {
-        window.location.hash = '';
+        window.location.assign('#');
       }
     } else {
       window.location.assign('#' + targetHash);
@@ -165,17 +181,21 @@ const ArchiDraftFooter = ({ onNavigate }) => {
 
         {/* Dedicated Horizontal Policy Strip */}
         <div className="ad-footer-legal-strip" aria-label="Legal & Governance Quick Links">
-          <div className="ad-legal-strip-label">POLICIES & GOVERNANCE:</div>
+          <div className="ad-legal-strip-label">CLAIMED POLICIES:</div>
           <div className="ad-legal-strip-links">
             <a href="#privacy" className="ad-strip-link" onClick={(e) => handleNavigate(e, 'privacy')}>Privacy Policy</a>
             <span className="ad-strip-sep" aria-hidden="true">•</span>
             <a href="#terms" className="ad-strip-link" onClick={(e) => handleNavigate(e, 'terms')}>Terms of Service</a>
             <span className="ad-strip-sep" aria-hidden="true">•</span>
-            <a href="#verification-policy" className="ad-strip-link" onClick={(e) => handleNavigate(e, 'verification-policy')}>Certificate Policy</a>
+            <a href="#revision-policy" className="ad-strip-link" onClick={(e) => handleNavigate(e, 'revision-policy')}>Revision Policy</a>
             <span className="ad-strip-sep" aria-hidden="true">•</span>
-            <a href="#ai-disclaimer" className="ad-strip-link" onClick={(e) => handleNavigate(e, 'ai-disclaimer')}>AI Guidance Disclaimer</a>
+            <a href="#refund-policy" className="ad-strip-link" onClick={(e) => handleNavigate(e, 'refund-policy')}>Refund Policy</a>
             <span className="ad-strip-sep" aria-hidden="true">•</span>
-            <a href="#deletion" className="ad-strip-link" onClick={(e) => handleNavigate(e, 'deletion')}>Account Deletion</a>
+            <a href="#engineering-disclaimer" className="ad-strip-link" onClick={(e) => handleNavigate(e, 'engineering-disclaimer')}>Engineering Disclaimer</a>
+            <span className="ad-strip-sep" aria-hidden="true">•</span>
+            <a href="#ai-disclaimer" className="ad-strip-link" onClick={(e) => handleNavigate(e, 'ai-disclaimer')}>AI Disclaimer</a>
+            <span className="ad-strip-sep" aria-hidden="true">•</span>
+            <a href="#deletion" className="ad-strip-link" onClick={(e) => handleNavigate(e, 'deletion')}>Account Erasure</a>
             <span className="ad-strip-sep" aria-hidden="true">•</span>
             <a href="#legal" className="ad-strip-link ad-strip-link--accent" onClick={(e) => handleNavigate(e, 'legal')}>
               <span>Legal Center Hub</span>
@@ -187,7 +207,7 @@ const ArchiDraftFooter = ({ onNavigate }) => {
         {/* Bottom Copyright & Navigation Bar */}
         <div className="ad-footer-bottom">
           <div className="ad-footer-copy">
-            &copy; {currentYear} Draughtsman Studio. All rights reserved. Registered architectural practice & software systems.
+            &copy; {currentYear} DRAUGHTSMAN STUDIO (Proprietor: MOHAMMED MOSIN S). All rights reserved. Microsoft Store Publisher: PIXELMINT STUDIO MVS.
           </div>
           <a
             href="/"

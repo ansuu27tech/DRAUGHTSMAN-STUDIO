@@ -9,7 +9,6 @@ import {
   ShieldCheck,
   CheckCircle2,
   Clock,
-  AlertTriangle,
   Download,
   ExternalLink,
   ChevronDown,
@@ -19,9 +18,8 @@ import {
   ArrowLeft,
   X,
   Send,
-  Lock,
   Layers,
-  FileCheck
+  FileCheck,
 } from 'lucide-react';
 import {
   RELEASE_METADATA,
@@ -39,14 +37,13 @@ const ICON_MAP = {
 };
 
 export default function ArchiDraftDownload({ isStandalone = false, onNavigate }) {
-  const [activeCategory, setActiveCategory] = useState('all'); // 'all' | 'mobile' | 'desktop' | 'web'
-  const [expandedGuidance, setExpandedGuidance] = useState({}); // { [platformId]: boolean }
-  const [modalPlatform, setModalPlatform] = useState(null); // platform object when waitlist modal is open
-  const [copiedHash, setCopiedHash] = useState(null);
+  const [activeCategory, setActiveCategory] = useState('all');
+  const [expandedGuidance, setExpandedGuidance] = useState({ windows: true });
+  const [modalPlatform, setModalPlatform] = useState(null);
+  const [copiedHashKey, setCopiedHashKey] = useState(null);
   const [formData, setFormData] = useState({ name: '', email: '', role: 'client', notes: '' });
   const [formSubmitted, setFormSubmitted] = useState(false);
 
-  // Close modal on Escape key
   React.useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape' && modalPlatform) {
@@ -61,20 +58,18 @@ export default function ArchiDraftDownload({ isStandalone = false, onNavigate })
     setExpandedGuidance((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const copyChecksum = (hash, id) => {
+  const copyChecksum = (hash, key) => {
     if (navigator?.clipboard?.writeText) {
       navigator.clipboard.writeText(hash);
-      setCopiedHash(id);
-      setTimeout(() => setCopiedHash(null), 2500);
+      setCopiedHashKey(key);
+      setTimeout(() => setCopiedHashKey(null), 2500);
     }
   };
-
 
   const handleWaitlistSubmit = (e) => {
     e.preventDefault();
     if (!formData.email) return;
 
-    // Record submission into session storage for persistence during demo
     try {
       const waitlist = JSON.parse(sessionStorage.getItem('archidraft_beta_waitlist') || '[]');
       waitlist.push({
@@ -84,7 +79,7 @@ export default function ArchiDraftDownload({ isStandalone = false, onNavigate })
       });
       sessionStorage.setItem('archidraft_beta_waitlist', JSON.stringify(waitlist));
     } catch {
-      // Storage fallback
+      // Session storage unavailable
     }
 
     setFormSubmitted(true);
@@ -92,7 +87,7 @@ export default function ArchiDraftDownload({ isStandalone = false, onNavigate })
       setFormSubmitted(false);
       setModalPlatform(null);
       setFormData({ name: '', email: '', role: 'client', notes: '' });
-    }, 2800);
+    }, 2600);
   };
 
   const filteredPlatforms = PLATFORM_DOWNLOADS.filter((p) => {
@@ -119,11 +114,8 @@ export default function ArchiDraftDownload({ isStandalone = false, onNavigate })
               onClick={() => {
                 if (onNavigate) {
                   onNavigate('home');
-                } else if (window.location.pathname !== '/' && window.location.pathname !== '') {
-                  window.history.pushState(null, '', '/');
-                  window.dispatchEvent(new PopStateEvent('popstate'));
                 } else {
-                  window.location.hash = '';
+                  window.location.assign('/');
                 }
               }}
               aria-label="Return to Draughtsman Studio Homepage"
@@ -140,7 +132,7 @@ export default function ArchiDraftDownload({ isStandalone = false, onNavigate })
                   if (onNavigate) {
                     onNavigate('archi-draft');
                   } else {
-                    window.location.hash = 'archi-draft';
+                    window.location.assign('#archi-draft');
                   }
                 }}
                 aria-label="Return to Archi Draft Product Overview"
@@ -152,7 +144,7 @@ export default function ArchiDraftDownload({ isStandalone = false, onNavigate })
 
           <div className="ad-download-audit-badge">
             <span className="ad-live-dot" aria-hidden="true" />
-            <span>Official Build Registry // v{RELEASE_METADATA.currentVersion} (Build {RELEASE_METADATA.buildNumber})</span>
+            <span>Official Build Registry // v{RELEASE_METADATA.currentVersion} Production</span>
           </div>
         </div>
 
@@ -161,28 +153,28 @@ export default function ArchiDraftDownload({ isStandalone = false, onNavigate })
           <div className="ad-download-eyebrow">
             <span>OFFICIAL DISTRIBUTION GATEWAY</span>
             <span>//</span>
-            <span>MULTI-PLATFORM ECOSYSTEM</span>
+            <span>WINDOWS • WEB • ANDROID</span>
           </div>
 
           <h1 className="ad-download-title">
-            ARCHI DRAFT — YOUR WORKSPACE, EVERYWHERE.
+            ARCHI DRAFT — OFFICIAL DOWNLOAD CENTER.
           </h1>
 
           <p className="ad-download-lead">
-            Discover the Archi Draft architectural platform and access your technical drawing lifecycle from supported devices. Review revisions, verify CAD sheets, and coordinate with studio draughtsmen.
+            Download the verified ARCHI DRAFT installer for Windows Desktop (v1.1.0) or explore upcoming Android, iOS, and macOS releases connected to Draughtsman Studio production infrastructure.
           </p>
         </div>
 
         {/* Category Filters Bar */}
         <div className="ad-download-filters-bar" role="tablist" aria-label="Filter platforms">
           {[
-            { id: 'all', label: 'All Platforms (5)' },
-            { id: 'mobile', label: 'Mobile (Android & iOS)' },
+            { id: 'all', label: `All Platforms (${PLATFORM_DOWNLOADS.length})` },
             { id: 'desktop', label: 'Desktop (Windows & macOS)' },
-            { id: 'web', label: 'Web Workstation' },
+            { id: 'mobile', label: 'Mobile (Android & iOS)' },
           ].map((tab) => (
             <button
               key={tab.id}
+              type="button"
               role="tab"
               aria-selected={activeCategory === tab.id}
               className={`ad-filter-btn ${activeCategory === tab.id ? 'active' : ''}`}
@@ -198,15 +190,16 @@ export default function ArchiDraftDownload({ isStandalone = false, onNavigate })
           {filteredPlatforms.map((platform) => {
             const Icon = ICON_MAP[platform.iconName] || Smartphone;
             const isExpanded = !!expandedGuidance[platform.id];
+            const downloads = Array.isArray(platform.downloads) ? platform.downloads : [];
 
             return (
               <motion.article
                 key={platform.id}
-                className={`ad-platform-card ${platform.id === 'android' ? 'ad-platform-card--featured' : ''}`}
+                className={`ad-platform-card ${platform.featured ? 'ad-platform-card--featured' : ''}`}
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.5 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: 0.45 }}
               >
                 {/* Header */}
                 <div className="ad-card-header">
@@ -242,139 +235,95 @@ export default function ArchiDraftDownload({ isStandalone = false, onNavigate })
                 </div>
 
                 {/* Status Notice */}
-                {platform.id === 'android' && (
+                {platform.statusNotice && (
                   <div className="ad-card-status-notice">
-                    <strong>Distribution Status:</strong> Internal QA Beta build. Google Play Store listing is undergoing review. Closed internal test track APKs are available for vetted testers.
+                    <strong>{platform.statusNoticeTitle || 'Status'}:</strong> {platform.statusNotice}
                   </div>
                 )}
 
-                {platform.id === 'windows' && (
-                  <div className="ad-card-status-notice">
-                    <strong>Desktop Architecture:</strong> Packaging pipeline for x64 Windows installer (.msi / .exe via Inno Setup) is in active development. Authentic code signing will be applied prior to public release.
-                  </div>
-                )}
-
-                {platform.id === 'web' && (
-                  <div className="ad-card-status-notice">
-                    <strong>Browser Engine:</strong> Running in private staging preview with WebAssembly & WebGL acceleration. Zero local installation required.
-                  </div>
-                )}
-
-                {platform.id === 'ios' && (
-                  <div className="ad-card-status-notice">
-                    <strong>Apple Pipeline:</strong> iOS & iPadOS target configured in Flutter repository. Awaiting Apple Developer Program TestFlight rollout.
-                  </div>
-                )}
-
-                {platform.id === 'macos' && (
-                  <div className="ad-card-status-notice">
-                    <strong>macOS Roadmap:</strong> Universal binary compilation scheduled following the Windows desktop release cycle.
-                  </div>
-                )}
-
-                {/* Action Buttons — Honest & Direct */}
+                {/* Action Buttons */}
                 <div className="ad-card-actions">
-                  {platform.id === 'android' && (
+                  {downloads.map((item) => (
+                    <a
+                      key={item.id}
+                      href={item.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={item.primary ? 'ad-primary-action-btn' : 'ad-secondary-action-btn'}
+                      aria-label={item.label}
+                    >
+                      <Download size={16} />
+                      <span>{item.label}</span>
+                    </a>
+                  ))}
+
+                  {platform.webAccessDetails?.isPubliclyLaunched && platform.webAccessDetails?.launchUrl && (
                     <>
-                      <button
+                      <a
+                        href={platform.webAccessDetails.launchUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
                         className="ad-primary-action-btn"
-                        onClick={() => setModalPlatform(platform)}
-                        aria-label="Request Android Beta Access"
+                        aria-label={platform.webAccessDetails.launchButtonText}
                       >
-                        <Download size={16} />
-                        <span>Request Beta APK Access</span>
-                      </button>
+                        <ExternalLink size={16} />
+                        <span>{platform.webAccessDetails.launchButtonText}</span>
+                      </a>
 
                       <button
-                        className="ad-disabled-action-btn"
-                        disabled
-                        title="Google Play Store review is currently in progress."
-                        aria-disabled="true"
-                      >
-                        <ExternalLink size={14} />
-                        <span>Google Play Store (Review Pending)</span>
-                      </button>
-                    </>
-                  )}
-
-                  {platform.id === 'windows' && (
-                    <>
-                      <button
-                        className="ad-primary-action-btn"
-                        onClick={() => setModalPlatform(platform)}
-                        aria-label="Join Windows Desktop Waitlist"
-                      >
-                        <Monitor size={16} />
-                        <span>Join Windows Waitlist</span>
-                      </button>
-
-                      <button
-                        className="ad-disabled-action-btn"
-                        disabled
-                        title="Desktop installer is currently in development."
-                        aria-disabled="true"
-                      >
-                        <span>Installer .exe / .msi (In Development)</span>
-                      </button>
-                    </>
-                  )}
-
-                  {platform.id === 'web' && (
-                    <button
-                      className="ad-secondary-action-btn"
-                      onClick={() => {
-                        const el = document.getElementById('ad-interface');
-                        if (el) {
-                          el.scrollIntoView({ behavior: 'smooth' });
-                        } else {
+                        type="button"
+                        className="ad-secondary-action-btn"
+                        onClick={() => {
                           if (onNavigate) onNavigate('archi-draft');
-                          else window.location.hash = 'archi-draft';
                           setTimeout(() => {
                             document.getElementById('ad-interface')?.scrollIntoView({ behavior: 'smooth' });
                           }, 150);
-                        }
-                      }}
-                      aria-label="Explore Web Workstation Interface"
-                    >
-                      <Layers size={15} />
-                      <span>Explore Workstation Interface</span>
-                    </button>
+                        }}
+                      >
+                        <Layers size={15} />
+                        <span>Inspect Workstation Tour</span>
+                      </button>
+                    </>
                   )}
 
-                  {platform.id === 'ios' && (
+                  {platform.waitlistLabel && (
                     <button
+                      type="button"
                       className="ad-secondary-action-btn"
                       onClick={() => setModalPlatform(platform)}
-                      aria-label="Join Apple TestFlight Waitlist"
                     >
-                      <Apple size={15} />
-                      <span>Join TestFlight Waitlist</span>
+                      <Send size={14} />
+                      <span>{platform.waitlistLabel}</span>
                     </button>
                   )}
 
-                  {platform.id === 'macos' && (
+                  {platform.disabledActionLabel && (
                     <button
+                      type="button"
                       className="ad-disabled-action-btn"
                       disabled
                       aria-disabled="true"
                     >
                       <Terminal size={14} />
-                      <span>Roadmap Target (2027)</span>
+                      <span>{platform.disabledActionLabel}</span>
                     </button>
                   )}
 
-                  {/* Expand Guidance Button */}
+                  {/* Expand Guidance & Checksum Drawer Button */}
                   <button
+                    type="button"
                     className="ad-guidance-toggle-btn"
                     onClick={() => toggleGuidance(platform.id)}
                     aria-expanded={isExpanded}
                   >
-                    <span>{isExpanded ? 'Hide Specs & Guide' : 'System Specs & Guide'}</span>
+                    <span>
+                      {isExpanded ? 'Hide Specs & Checksums' : 'Specs, Guide & SHA-256'}
+                    </span>
                     {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                   </button>
                 </div>
 
-                {/* Expandable Drawer: System Specs & Step-by-Step Guide */}
+                {/* Expandable Drawer: System Specs, Guide & SHA-256 Checksums */}
                 <AnimatePresence>
                   {isExpanded && (
                     <motion.div
@@ -382,9 +331,8 @@ export default function ArchiDraftDownload({ isStandalone = false, onNavigate })
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: 'auto' }}
                       exit={{ opacity: 0, height: 0 }}
-                      transition={{ duration: 0.3 }}
+                      transition={{ duration: 0.25 }}
                     >
-                      {/* Requirements */}
                       <div className="ad-drawer-section-title">
                         <FileCheck size={14} />
                         <span>System Requirements</span>
@@ -400,17 +348,21 @@ export default function ArchiDraftDownload({ isStandalone = false, onNavigate })
                         )}
                         {platform.systemRequirements.storage && (
                           <div className="ad-req-item">
-                            <strong>Local Storage:</strong> {platform.systemRequirements.storage}
+                            <strong>Storage:</strong> {platform.systemRequirements.storage}
+                          </div>
+                        )}
+                        {platform.systemRequirements.browsers && (
+                          <div className="ad-req-item">
+                            <strong>Browsers:</strong> {platform.systemRequirements.browsers}
                           </div>
                         )}
                         {platform.systemRequirements.permissions && (
                           <div className="ad-req-item">
-                            <strong>Permissions:</strong> {platform.systemRequirements.permissions}
+                            <strong>Privileges:</strong> {platform.systemRequirements.permissions}
                           </div>
                         )}
                       </div>
 
-                      {/* Installation Guide */}
                       {platform.installationGuide && platform.installationGuide.length > 0 && (
                         <>
                           <div className="ad-drawer-section-title" style={{ marginTop: '1rem' }}>
@@ -431,36 +383,34 @@ export default function ArchiDraftDownload({ isStandalone = false, onNavigate })
                         </>
                       )}
 
-                      {/* SHA-256 Checksum Info for Android / Windows */}
-                      {platform.directApkStatus?.checksum ? (
+                      {downloads.some((d) => d.checksum) && (
                         <div style={{ marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-                          <small style={{ fontFamily: 'var(--ad-font-mono)', fontSize: '0.65rem', color: '#7A7870', textTransform: 'uppercase' }}>
-                            Authoritative Release Checksum (SHA-256)
+                          <small style={{ fontFamily: 'var(--ad-font-mono)', fontSize: '0.65rem', color: '#94A3B8', textTransform: 'uppercase' }}>
+                            Authoritative Release Checksums (SHA-256)
                           </small>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.35rem' }}>
-                            <code style={{ fontSize: '0.65rem', color: '#C5A059', wordBreak: 'break-all', background: 'rgba(0,0,0,0.5)', padding: '0.3rem 0.5rem', borderRadius: '4px' }}>
-                              {platform.directApkStatus.checksum.slice(0, 32)}...
-                            </code>
-                            <button
-                              onClick={() => copyChecksum(platform.directApkStatus.checksum, platform.id)}
-                              style={{ background: 'none', border: 'none', color: '#FFF', cursor: 'pointer', padding: '0.3rem' }}
-                              title="Copy SHA-256 Checksum"
-                              aria-label="Copy SHA-256 Checksum"
-                            >
-                              {copiedHash === platform.id ? <Check size={14} color="#C5A059" /> : <Copy size={14} />}
-                            </button>
-                          </div>
+                          {downloads.filter((d) => d.checksum).map((item) => (
+                            <div key={item.id} style={{ marginTop: '0.55rem' }}>
+                              <div style={{ fontSize: '0.72rem', color: '#E2E8F0', marginBottom: '0.2rem' }}>
+                                {item.label} <span style={{ color: '#94A3B8' }}>({item.meta})</span>
+                              </div>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                <code style={{ fontSize: '0.66rem', color: '#C5A059', wordBreak: 'break-all', background: 'rgba(0,0,0,0.5)', padding: '0.35rem 0.55rem', borderRadius: '4px', flex: 1 }}>
+                                  {item.checksum}
+                                </code>
+                                <button
+                                  type="button"
+                                  onClick={() => copyChecksum(item.checksum, item.id)}
+                                  style={{ background: 'none', border: 'none', color: '#FFF', cursor: 'pointer', padding: '0.35rem' }}
+                                  title="Copy SHA-256 Checksum"
+                                  aria-label={`Copy SHA-256 Checksum for ${item.label}`}
+                                >
+                                  {copiedHashKey === item.id ? <Check size={14} color="#34D399" /> : <Copy size={14} />}
+                                </button>
+                              </div>
+                            </div>
+                          ))}
                         </div>
-                      ) : platform.directApkStatus?.checksumStatus === 'pending_release' ? (
-                        <div style={{ marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-                          <small style={{ fontFamily: 'var(--ad-font-mono)', fontSize: '0.65rem', color: '#7A7870', textTransform: 'uppercase' }}>
-                            Binary Checksum (SHA-256)
-                          </small>
-                          <div style={{ marginTop: '0.35rem', fontSize: '0.7rem', color: '#9E9C94', fontStyle: 'italic' }}>
-                            {platform.directApkStatus.checksumNote || 'Pending official release build tagging.'}
-                          </div>
-                        </div>
-                      ) : null}
+                      )}
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -472,7 +422,7 @@ export default function ArchiDraftDownload({ isStandalone = false, onNavigate })
         {/* Security & Integrity Architecture Section */}
         <div className="ad-download-security-section">
           <div className="ad-security-header">
-            <h2 className="ad-security-title">Distribution Security & Integrity</h2>
+            <h2 className="ad-security-title">Distribution Security &amp; Integrity</h2>
             <p className="ad-security-lead">
               Architectural blueprints contain sensitive structural and client data. We enforce strict cryptographic provenance across all distribution endpoints.
             </p>
@@ -492,7 +442,7 @@ export default function ArchiDraftDownload({ isStandalone = false, onNavigate })
         </div>
       </div>
 
-      {/* Beta Access & Preview Waitlist Modal */}
+      {/* Beta Track / Early Access Modal */}
       <AnimatePresence>
         {modalPlatform && (
           <div className="ad-modal-backdrop" onClick={() => setModalPlatform(null)}>
@@ -505,6 +455,7 @@ export default function ArchiDraftDownload({ isStandalone = false, onNavigate })
               transition={{ duration: 0.25 }}
             >
               <button
+                type="button"
                 className="ad-modal-close-btn"
                 onClick={() => setModalPlatform(null)}
                 aria-label="Close dialog"
@@ -513,23 +464,22 @@ export default function ArchiDraftDownload({ isStandalone = false, onNavigate })
               </button>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.5rem' }}>
-                <span className="ad-status-pill ad-status-pill--accent">AUTHORIZED BETA PROGRAM</span>
+                <span className="ad-status-pill ad-status-pill--accent">TESTING TRACK ACCESS</span>
               </div>
 
-              <h3 className="ad-modal-title">
-                {modalPlatform.name} — Early Access
-              </h3>
+              <h3 className="ad-modal-title">{modalPlatform.name} — Track Enrollment</h3>
 
               <p className="ad-modal-desc">
-                Submit your credentials to receive an invitation to the official Draughtsman Studio closed testing track.
+                Submit your studio email to request access to the testing track for {modalPlatform.name}.
               </p>
 
               {formSubmitted ? (
                 <div style={{ padding: '2rem 1rem', textAlign: 'center', color: 'var(--color-accent, #C5A059)' }}>
                   <CheckCircle2 size={42} style={{ margin: '0 auto 1rem auto' }} />
-                  <h4 style={{ color: '#FFF', marginBottom: '0.5rem' }}>Invitation Request Received</h4>
+                  <h4 style={{ color: '#FFF', marginBottom: '0.5rem' }}>Request Logged</h4>
                   <p style={{ fontSize: '0.85rem', color: '#A09E96', lineHeight: 1.5 }}>
-                    Your request has been logged. Our engineering dispatch team will verify your role and transmit an authorized build link to <strong>{formData.email}</strong>.
+                    Your request for <strong>{formData.email}</strong> has been recorded. Our engineering team can also be reached directly at{' '}
+                    <strong>{RELEASE_METADATA.supportEmail}</strong>.
                   </p>
                 </div>
               ) : (
@@ -568,7 +518,7 @@ export default function ArchiDraftDownload({ isStandalone = false, onNavigate })
                       value={formData.role}
                       onChange={(e) => setFormData({ ...formData, role: e.target.value })}
                     >
-                      <option value="client">Client / Project Engineer (Approvals & Redlines)</option>
+                      <option value="client">Client / Project Engineer (Approvals &amp; Redlines)</option>
                       <option value="draughtsman">Architectural Draughtsman (DWG Production)</option>
                       <option value="student">Student / Apprentice Guild (Training)</option>
                       <option value="admin">Studio Administrator</option>
@@ -580,7 +530,7 @@ export default function ArchiDraftDownload({ isStandalone = false, onNavigate })
                     <input
                       id="beta-device"
                       type="text"
-                      placeholder="e.g. Samsung Galaxy Tab S9 (Android 14) / ThinkPad X1 (Win 11)"
+                      placeholder="e.g. iPad Pro M2 (iPadOS 18) / ThinkPad X1 (Win 11)"
                       className="ad-form-input"
                       value={formData.notes}
                       onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
@@ -589,12 +539,8 @@ export default function ArchiDraftDownload({ isStandalone = false, onNavigate })
 
                   <button type="submit" className="ad-modal-submit-btn">
                     <Send size={15} style={{ display: 'inline', marginRight: '6px' }} />
-                    <span>Submit Beta Request</span>
+                    <span>Submit Request</span>
                   </button>
-
-                  <p style={{ fontSize: '0.7rem', color: '#6A6860', textAlign: 'center', marginTop: '1rem', lineHeight: 1.4 }}>
-                    By submitting, you agree to report software issues directly to support@draughtsmanstudio.com under confidentiality.
-                  </p>
                 </form>
               )}
             </motion.div>

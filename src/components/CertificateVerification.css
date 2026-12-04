@@ -366,6 +366,54 @@
   margin: 0.4rem 0 0 0;
 }
 
+.cert-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  margin-top: 1.35rem;
+}
+
+.cert-linkedin-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.72rem 1.2rem;
+  border-radius: 8px;
+  background: #0A66C2;
+  color: #FFFFFF;
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-decoration: none;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.cert-linkedin-btn:hover {
+  background: #004182;
+  transform: translateY(-1px);
+}
+
+.cert-copy-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.72rem 1.15rem;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #E2E8F0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.cert-copy-link-btn:hover {
+  border-color: #C6A969;
+  color: #FFFFFF;
+  background: rgba(198, 169, 105, 0.12);
+}
+
 .cert-result-footer {
   display: flex;
   align-items: center;
