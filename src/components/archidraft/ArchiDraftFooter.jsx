@@ -1,5 +1,5 @@
 import React from 'react';
-import { NAV_ITEMS, SUPPORT_EMAIL } from './archidraft.config';
+import { APP_VERSION, NAV_ITEMS, SUPPORT_EMAIL } from './archidraft.config';
 import {
   ShieldCheck,
   ArrowRight,
@@ -29,7 +29,7 @@ const LEGAL_LINKS = [
 ];
 
 const PLATFORM_LINKS = [
-  { label: 'Download Center', hash: 'download', badge: 'v1.1.0' },
+  { label: 'Download Center', hash: 'download', badge: `v${APP_VERSION}` },
   { label: 'Verify Certificate', hash: 'verify', badge: 'Verifiable' },
   { label: 'Studio Heritage', hash: 'ad-studio' },
   { label: 'Account Deletion Protocol', hash: 'deletion' },
@@ -207,7 +207,7 @@ const ArchiDraftFooter = ({ onNavigate }) => {
         {/* Bottom Copyright & Navigation Bar */}
         <div className="ad-footer-bottom">
           <div className="ad-footer-copy">
-            &copy; {currentYear} DRAUGHTSMAN STUDIO (Proprietor: MOHAMMED MOSIN S). All rights reserved. Microsoft Store Publisher: PIXELMINT STUDIO MVS.
+            &copy; {currentYear} DRAUGHTSMAN STUDIO. All rights reserved. Publisher: Draughtsman Studio.
           </div>
           <a
             href="/"

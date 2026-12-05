@@ -22,9 +22,11 @@ import {
   FileCheck,
 } from 'lucide-react';
 import {
+  PUBLIC_DOWNLOADS_MANIFEST_URL,
   RELEASE_METADATA,
   PLATFORM_DOWNLOADS,
   DOWNLOAD_SECURITY_PILLARS,
+  applyLiveDownloadsManifest,
 } from './download.config';
 import './ArchiDraftDownload.css';
 
@@ -43,6 +45,34 @@ export default function ArchiDraftDownload({ isStandalone = false, onNavigate })
   const [copiedHashKey, setCopiedHashKey] = useState(null);
   const [formData, setFormData] = useState({ name: '', email: '', role: 'client', notes: '' });
   const [formSubmitted, setFormSubmitted] = useState(false);
+  const [liveReleaseState, setLiveReleaseState] = useState(() => ({
+    version: RELEASE_METADATA.currentVersion,
+    publisher: RELEASE_METADATA.publisher,
+    platforms: PLATFORM_DOWNLOADS,
+  }));
+
+  React.useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+
+    fetch(PUBLIC_DOWNLOADS_MANIFEST_URL, {
+      cache: 'no-store',
+      signal: controller.signal,
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        setLiveReleaseState(applyLiveDownloadsManifest(PLATFORM_DOWNLOADS, data));
+      })
+      .catch(() => {
+        // Retain static v1.2.0 fallback if offline
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, []);
 
   React.useEffect(() => {
     const handleKeyDown = (e) => {
@@ -90,7 +120,7 @@ export default function ArchiDraftDownload({ isStandalone = false, onNavigate })
     }, 2600);
   };
 
-  const filteredPlatforms = PLATFORM_DOWNLOADS.filter((p) => {
+  const filteredPlatforms = liveReleaseState.platforms.filter((p) => {
     if (activeCategory === 'all') return true;
     return p.category === activeCategory;
   });
@@ -144,7 +174,7 @@ export default function ArchiDraftDownload({ isStandalone = false, onNavigate })
 
           <div className="ad-download-audit-badge">
             <span className="ad-live-dot" aria-hidden="true" />
-            <span>Official Build Registry // v{RELEASE_METADATA.currentVersion} Production</span>
+            <span>Official Build Registry // v{liveReleaseState.version} Production</span>
           </div>
         </div>
 
@@ -161,14 +191,14 @@ export default function ArchiDraftDownload({ isStandalone = false, onNavigate })
           </h1>
 
           <p className="ad-download-lead">
-            Download the verified ARCHI DRAFT installer for Windows Desktop (v1.1.0) or explore upcoming Android, iOS, and macOS releases connected to Draughtsman Studio production infrastructure.
+            Download the verified ARCHI DRAFT installer for Windows Desktop (v{liveReleaseState.version}) published by Draughtsman Studio or explore upcoming Android, iOS, and macOS releases connected to Draughtsman Studio production infrastructure.
           </p>
         </div>
 
         {/* Category Filters Bar */}
         <div className="ad-download-filters-bar" role="tablist" aria-label="Filter platforms">
           {[
-            { id: 'all', label: `All Platforms (${PLATFORM_DOWNLOADS.length})` },
+            { id: 'all', label: `All Platforms (${liveReleaseState.platforms.length})` },
             { id: 'desktop', label: 'Desktop (Windows & macOS)' },
             { id: 'mobile', label: 'Mobile (Android & iOS)' },
           ].map((tab) => (
@@ -247,8 +277,7 @@ export default function ArchiDraftDownload({ isStandalone = false, onNavigate })
                     <a
                       key={item.id}
                       href={item.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      download={item.downloadName || true}
                       className={item.primary ? 'ad-primary-action-btn' : 'ad-secondary-action-btn'}
                       aria-label={item.label}
                     >

@@ -24,7 +24,7 @@ const LEGAL_DOCS = [
     id: 'terms',
     title: 'Platform Terms and Conditions',
     icon: FileText,
-    summary: 'Governing contractual terms between users and Draughtsman Studio (Proprietor: Mohammed Mosin S).',
+    summary: 'Governing contractual terms between users and Draughtsman Studio.',
   },
   {
     id: 'privacy',
@@ -178,9 +178,8 @@ export default function ArchiDraftLegal({ currentView, onNavigate }) {
           <div>
             <strong style={{ color: '#34D399' }}>DOCUMENT STATUS: CLAIMED &amp; EFFECTIVE (v1.0.0)</strong>
             {' — '}
-            Published by <strong>DRAUGHTSMAN STUDIO</strong> (Sole Proprietorship of{' '}
-            <strong>MOHAMMED MOSIN S</strong>, Republic of India) · Microsoft Store Publisher:{' '}
-            <strong>PIXELMINT STUDIO MVS</strong> (Store ID: <code>9N4SB28DL6BD</code>) · Effective Date:{' '}
+            Published by <strong>DRAUGHTSMAN STUDIO</strong> (Sole Proprietorship, Republic of India) · Publisher:{' '}
+            <strong>DRAUGHTSMAN STUDIO</strong> · Effective Date:{' '}
             <strong>2026-10-24 (Active &amp; Claimed)</strong>. These policies apply uniformly across our web portal (
             <code>archidraft-app.pages.dev</code>), official site (<code>archidraft.draughtsmanstudio.com</code>),
             Windows Desktop editions, and Android mobile application.
@@ -333,9 +332,9 @@ export default function ArchiDraftLegal({ currentView, onNavigate }) {
               <div style={{ lineHeight: 1.72, fontSize: '0.93rem', color: '#CBD5E1' }}>
                 <p>
                   These Platform Terms and Conditions constitute a legally binding contract under the{' '}
-                  <strong>Indian Contract Act, 1872</strong> between you and <strong>DRAUGHTSMAN STUDIO</strong>, a sole
-                  proprietorship operated by <strong>MOHAMMED MOSIN S</strong> (Republic of India), published on
-                  Microsoft Store under publisher display name <strong>PIXELMINT STUDIO MVS</strong>.
+                  <strong>Indian Contract Act, 1872</strong> between you and <strong>DRAUGHTSMAN STUDIO</strong> (Sole
+                  Proprietorship, Republic of India), published across Web, Desktop, and Mobile under{' '}
+                  <strong>DRAUGHTSMAN STUDIO</strong>.
                 </p>
 
                 <h2 style={SECTION_HEADING_STYLE}>1. Platform Scope &amp; Service Boundaries</h2>
@@ -394,8 +393,9 @@ export default function ArchiDraftLegal({ currentView, onNavigate }) {
                 <h2 style={SECTION_HEADING_STYLE}>5. Grievance Redressal &amp; Governing Law</h2>
                 <p>
                   Governed exclusively by the laws of the <strong>Republic of India</strong>. Direct support requests to{' '}
-                  <code>{SUPPORT_EMAIL}</code> and formal statutory grievances to Grievance Officer{' '}
-                  <strong>MOHAMMED MOSIN S</strong> at <code>{GRIEVANCE_EMAIL}</code> (resolved within 30 days).
+                  <code>{SUPPORT_EMAIL}</code> and formal statutory grievances to the{' '}
+                  <strong>DRAUGHTSMAN STUDIO Grievance Redressal Desk</strong> at <code>{GRIEVANCE_EMAIL}</code> (resolved
+                  within 30 days).
                 </p>
               </div>
             )}
@@ -404,7 +404,7 @@ export default function ArchiDraftLegal({ currentView, onNavigate }) {
             {activeDoc === 'privacy' && (
               <div style={{ lineHeight: 1.72, fontSize: '0.93rem', color: '#CBD5E1' }}>
                 <p>
-                  <strong>DRAUGHTSMAN STUDIO</strong> (sole proprietorship of <strong>MOHAMMED MOSIN S</strong>) acts
+                  <strong>DRAUGHTSMAN STUDIO</strong> acts
                   as Data Fiduciary under the <strong>Digital Personal Data Protection Act, 2023 (DPDP Act)</strong>,
                   the <strong>Information Technology Act, 2000</strong>, <strong>SPDI Rules, 2011</strong>, and{' '}
                   <strong>CERT-In Direction No. 20(3)/2022</strong>.
@@ -418,12 +418,10 @@ export default function ArchiDraftLegal({ currentView, onNavigate }) {
                     portals).
                   </li>
                   <li>
-                    <strong>Windows Desktop Edition (Microsoft Store &amp; Direct Installers):</strong> Published for
-                    Microsoft Store under <code>PIXELMINT STUDIO MVS</code> (Store ID: <code>9N4SB28DL6BD</code>,
-                    Package Identity: <code>PIXELMINTSTUDIOMVS.ARCHIDRAFT</code>). The desktop app connects over TLS
-                    1.3 to the official workspace, stores only local window position/size state (
-                    <code>window-state.json</code>) on your PC, and contains zero advertising SDKs or third-party
-                    trackers.
+                    <strong>Windows Desktop Edition (Direct &amp; Store Installers):</strong> Published by{' '}
+                    <strong>DRAUGHTSMAN STUDIO</strong>. The desktop app connects over TLS 1.3 to the official workspace,
+                    stores only local window position/size state (<code>window-state.json</code>) on your PC, and
+                    contains zero advertising SDKs or third-party trackers.
                   </li>
                   <li>
                     <strong>Android Application:</strong> Package <code>com.draughtsmanstudio.archi_draft</code>.
@@ -487,7 +485,7 @@ export default function ArchiDraftLegal({ currentView, onNavigate }) {
                 <p>
                   You have the right to access personal data summaries, update profile fields, request erasure,
                   nominate a representative, and seek grievance redressal. Contact Privacy Support at{' '}
-                  <code>{SUPPORT_EMAIL}</code> or Grievance Officer <strong>MOHAMMED MOSIN S</strong> at{' '}
+                  <code>{SUPPORT_EMAIL}</code> or the <strong>DRAUGHTSMAN STUDIO Grievance Desk</strong> at{' '}
                   <code>{GRIEVANCE_EMAIL}</code>. Verified requests are resolved within thirty (30) days.
                 </p>
               </div>
@@ -513,7 +511,7 @@ export default function ArchiDraftLegal({ currentView, onNavigate }) {
 
                 <h2 style={SECTION_HEADING_STYLE}>3. Limitation of Liability &amp; Tenant Isolation</h2>
                 <p>
-                  DRAUGHTSMAN STUDIO and MOHAMMED MOSIN S assume no liability for calculation errors, structural
+                  DRAUGHTSMAN STUDIO assumes no liability for calculation errors, structural
                   defects, municipal rejections, or site accidents resulting from unverified reliance on AI output.
                   PIXMINT BOT operates strictly isolated from private tenant CAD files.
                 </p>
@@ -526,9 +524,8 @@ export default function ArchiDraftLegal({ currentView, onNavigate }) {
                 <h2 style={SECTION_HEADING_STYLE}>1. No Architect or Engineer of Record Appointment</h2>
                 <p>
                   Archi Draft is a technical drafting coordination and educational software platform, not a licensed
-                  architectural firm or structural engineering consultancy. Neither DRAUGHTSMAN STUDIO nor MOHAMMED
-                  MOSIN S serves as Architect of Record or Structural Engineer of Record for client projects coordinated
-                  through the software.
+                  architectural firm or structural engineering consultancy. DRAUGHTSMAN STUDIO does not serve as Architect
+                  of Record or Structural Engineer of Record for client projects coordinated through the software.
                 </p>
 
                 <h2 style={SECTION_HEADING_STYLE}>2. Professional &amp; Statutory Compliance</h2>

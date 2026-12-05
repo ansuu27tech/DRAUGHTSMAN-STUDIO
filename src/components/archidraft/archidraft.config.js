@@ -1,6 +1,7 @@
 /**
  * Archi Draft — Centralized configuration & architectural workflow constants.
- * Developed by PixelMint Studio MVS for Draughtsman Studio.
+ * Centralized configuration & architectural workflow constants.
+ * Published by Draughtsman Studio.
  */
 
 // Google Play Store URL
@@ -12,7 +13,7 @@ export const OFFICIAL_DOWNLOAD_CENTER_URL = 'https://archidraft.draughtsmanstudi
 export const SUPPORT_EMAIL = 'support@draughtsmanstudio.com';
 export const GRIEVANCE_EMAIL = 'support@draughtsmanstudio.com';
 export const STUDIO_WEBSITE = 'https://draughtsmanstudio.com';
-export const APP_VERSION = '1.1.0';
+export const APP_VERSION = '1.2.0';
 
 export const LEGAL_ROUTE_MAP = {
   terms: 'archi-draft-terms',
@@ -288,7 +289,7 @@ export const FAQ_ITEMS = [
   {
     category: 'Platform',
     q: 'What is Archi Draft?',
-    a: 'Archi Draft is an architectural workflow and project management platform developed by PixelMint Studio MVS for Draughtsman Studio. It connects engineers, administrators, draughtsmen, and apprentices through a disciplined 9-stage drawing lifecycle.',
+    a: 'Archi Draft is an architectural workflow and project management platform published by Draughtsman Studio. It connects engineers, administrators, draughtsmen, and apprentices through a disciplined 9-stage drawing lifecycle.',
   },
   {
     category: 'Platform',
@@ -318,7 +319,7 @@ export const FAQ_ITEMS = [
   {
     category: 'Mobile & Cloud',
     q: 'Where can I use or download Archi Draft?',
-    a: 'Archi Draft is live on Windows Desktop (v1.1.0 Setup .exe), with Android (Google Play Store pending) and additional platforms tracked in the Official Download Center at #download.',
+    a: 'Archi Draft is live on Windows Desktop (v1.2.0 Setup .exe), with Android (Google Play Store pending) and additional platforms tracked in the Official Download Center at #download.',
   },
   {
     category: 'Certification & Trust',

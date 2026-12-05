@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { PLAY_STORE_URL } from './archidraft.config';
+import { APP_VERSION, PLAY_STORE_URL } from './archidraft.config';
 import { Download, ShieldCheck, ArrowRight, Compass } from 'lucide-react';
 
 const ArchiDraftCTA = ({ onNavigate }) => {
@@ -82,8 +82,8 @@ const ArchiDraftCTA = ({ onNavigate }) => {
           </div>
 
           <div className="ad-cta-footer-telemetry">
-            <span>DRAUGHTSMAN STUDIO • PIXELMINT STUDIO MVS</span>
-            <span>BUILD VERIFIED: v1.1.0 // PRODUCTION</span>
+            <span>DRAUGHTSMAN STUDIO • ARCHI DRAFT</span>
+            <span>BUILD VERIFIED: v{APP_VERSION} // PRODUCTION</span>
           </div>
         </motion.div>
       </div>

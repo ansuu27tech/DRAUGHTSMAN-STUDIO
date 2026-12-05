@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { PLAY_STORE_URL } from './archidraft.config';
+import { APP_VERSION, PLAY_STORE_URL } from './archidraft.config';
 import { Smartphone, Check, ExternalLink, Download, Bell, WifiOff, Eye } from 'lucide-react';
 
 const ArchiDraftMobile = () => {
@@ -79,7 +79,7 @@ const ArchiDraftMobile = () => {
               <Download size={16} />
               <span>Official Download Center (#download)</span>
             </a>
-            <span className="ad-mobile-version-note">WINDOWS v1.1.0 • WEB LIVE • ANDROID v1.0.0 APK</span>
+            <span className="ad-mobile-version-note">WINDOWS v{APP_VERSION} • WEB LIVE • ANDROID COMING SOON</span>
           </div>
         </motion.div>
 

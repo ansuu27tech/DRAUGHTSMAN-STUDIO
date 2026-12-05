@@ -5,14 +5,17 @@
  * system requirements, distribution destinations, and cryptographic SHA-256 checksums.
  */
 
+export const PUBLIC_DOWNLOADS_MANIFEST_URL =
+  'https://archi-draft-worker.imserratex.workers.dev/api/public/downloads';
+
 export const RELEASE_METADATA = {
-  currentVersion: '1.1.0',
-  buildNumber: '110',
-  releaseCycle: 'v1.1.0-prod',
+  currentVersion: '1.2.0',
+  buildNumber: '120',
+  releaseCycle: 'v1.2.0-prod',
   lastAuditDate: 'December 2026',
   repositoryUrl: 'https://github.com/pixelmint-studio-mvs/Archidraft',
-  developerOrganization: 'PixelMint Studio MVS for Draughtsman Studio',
-  publisher: 'DRAUGHTSMAN STUDIO (PIXELMINT STUDIO MVS)',
+  developerOrganization: 'Draughtsman Studio',
+  publisher: 'DRAUGHTSMAN STUDIO',
   supportEmail: 'support@draughtsmanstudio.com',
   betaProgramEmail: 'support@draughtsmanstudio.com',
   webPortalUrl: 'https://archidraft-app.pages.dev/#/landing',
@@ -28,24 +31,25 @@ export const PLATFORM_DOWNLOADS = [
     featured: true,
     tagline: 'Official x64 Windows workspace with system tray, auto-saved window layout, and direct CAD/PDF downloads.',
     availability: 'available',
-    availabilityLabel: 'Live · v1.1.0',
+    availabilityLabel: 'Live · v1.2.0',
     availabilityBadgeColor: 'emerald',
-    version: '1.1.0 (x64)',
+    version: '1.2.0 (x64)',
     releaseDate: 'December 2026',
-    packageIdentifier: 'PIXELMINTSTUDIOMVS.ARCHIDRAFT',
+    packageIdentifier: 'DRAUGHTSMANSTUDIO.ARCHIDRAFT',
     architecture: 'x64 (Windows 10 / 11)',
     distributionType: 'installer',
-    statusNoticeTitle: 'Production Release v1.1.0',
+    statusNoticeTitle: 'Production Release v1.2.0',
     statusNotice:
-      'Official Windows Setup installer (.exe, zero admin UAC prompt, fast native startup with Start Menu & Desktop shortcuts) is live. Microsoft Store package (Store ID: 9N4SB28DL6BD · Publisher: PIXELMINT STUDIO MVS) eliminates SmartScreen warnings once Store certification publishes; for direct .exe installs beforehand, click "More info → Run anyway" if SmartScreen prompts.',
+      'Official Windows Setup installer (.exe, zero admin UAC prompt, live in-app auto-updater, with Start Menu & Desktop shortcuts) is live. Published by Draughtsman Studio; if Windows Defender SmartScreen prompts before an Authenticode/Store signature is present, click "More info → Run anyway".',
 
     downloads: [
       {
         id: 'win-setup',
-        label: 'Download Windows Setup v1.1.0 (.exe)',
-        meta: '107.6 MB • Standard Per-User Installer',
-        url: 'https://archi-draft-worker.imserratex.workers.dev/api/public/downloads/ARCHI-DRAFT-Setup-1.1.0.exe',
-        checksum: 'D4754FF91EB2C3CA29E42CC9AF5CACED5F4B28380745E73048F238E3FD3C987F',
+        label: 'Download Windows Setup v1.2.0 (.exe)',
+        downloadName: 'ARCHI-DRAFT-Setup-1.2.0.exe',
+        meta: '107.6 MB • Standard Per-User Installer • Draughtsman Studio',
+        url: 'https://archi-draft-worker.imserratex.workers.dev/api/public/downloads/ARCHI-DRAFT-Setup-1.2.0.exe',
+        checksum: '19A2B697769DD1A9B36AB23D74A13D245F9E6BA82ACB772A60469AC559157855',
         primary: true,
       },
     ],
@@ -66,12 +70,12 @@ export const PLATFORM_DOWNLOADS = [
       {
         step: 2,
         title: 'Verify SHA-256 Checksum',
-        desc: 'Optionally run `Get-FileHash ARCHI-DRAFT-Setup-1.1.0.exe -Algorithm SHA256` in PowerShell to confirm file integrity.',
+        desc: 'Optionally run `Get-FileHash ARCHI-DRAFT-Setup-1.2.0.exe -Algorithm SHA256` in PowerShell to confirm file integrity.',
       },
       {
         step: 3,
         title: 'First-Run SmartScreen Tip',
-        desc: 'If Windows Defender SmartScreen displays an unrecognized app prompt on direct .exe runs, select More info → Run anyway (Store installs via 9N4SB28DL6BD carry Microsoft signing).',
+        desc: 'If Windows Defender SmartScreen displays an unrecognized app prompt on direct .exe runs, select More info → Run anyway.',
       },
     ],
   },
@@ -206,10 +210,91 @@ export const DOWNLOAD_SECURITY_PILLARS = [
   },
   {
     title: 'Standard User Install',
-    desc: 'Windows v1.1.0 runs with standard invoker permissions without requesting Administrator elevation or injecting background adware.',
+    desc: 'Windows v1.2.0 runs with standard invoker permissions without requesting Administrator elevation or injecting background adware.',
   },
   {
     title: 'Role Isolation & Encryption',
     desc: 'CAD files are encrypted at rest (AES-256) on Cloudflare R2 with strict Firebase Authentication and DPDP Act 2023 safeguards.',
   },
 ];
+
+export function formatReleaseSizeLabel(sizeBytes) {
+  const numeric = Number(sizeBytes);
+  if (!Number.isFinite(numeric) || numeric <= 0) return '107.6 MB';
+  return `${(numeric / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export function applyLiveDownloadsManifest(basePlatforms, manifest) {
+  if (!manifest || !Array.isArray(manifest.releases) || !manifest.releases.length) {
+    return {
+      version: RELEASE_METADATA.currentVersion,
+      publisher: RELEASE_METADATA.publisher,
+      platforms: basePlatforms,
+    };
+  }
+
+  const windowsRelease =
+    manifest.releases.find(
+      (r) =>
+        String(r.platform || '').toLowerCase() === 'windows' &&
+        String(r.variant || '').toLowerCase().includes('installer'),
+    ) ||
+    manifest.releases.find((r) => String(r.platform || '').toLowerCase() === 'windows');
+
+  const resolvedVersion = String(
+    windowsRelease?.version || manifest.version || RELEASE_METADATA.currentVersion,
+  ).trim();
+  const resolvedPublisher = String(
+    windowsRelease?.publisher || manifest.publisher || RELEASE_METADATA.publisher,
+  ).trim();
+
+  if (!windowsRelease) {
+    return {
+      version: resolvedVersion,
+      publisher: resolvedPublisher,
+      platforms: basePlatforms,
+    };
+  }
+
+  const sizeLabel = formatReleaseSizeLabel(windowsRelease.sizeBytes);
+  const resolvedDownloadName =
+    windowsRelease.downloadName || `ARCHI-DRAFT-Setup-${resolvedVersion}.exe`;
+  const resolvedUrl =
+    windowsRelease.url ||
+    `https://archi-draft-worker.imserratex.workers.dev/api/public/downloads/${resolvedDownloadName}`;
+
+  const platforms = basePlatforms.map((platform) => {
+    if (platform.id !== 'windows') return platform;
+    return {
+      ...platform,
+      availabilityLabel: `Live · v${resolvedVersion}`,
+      version: `${resolvedVersion} (x64)`,
+      statusNoticeTitle: `Production Release v${resolvedVersion}`,
+      downloads: [
+        {
+          id: 'win-setup',
+          label: `Download Windows Setup v${resolvedVersion} (.exe)`,
+          downloadName: resolvedDownloadName,
+          meta: `${sizeLabel} • Standard Per-User Installer • ${resolvedPublisher}`,
+          url: resolvedUrl,
+          checksum: windowsRelease.sha256 || platform.downloads?.[0]?.checksum || '',
+          primary: true,
+        },
+      ],
+      installationGuide: (platform.installationGuide || []).map((step) =>
+        step.step === 2
+          ? {
+              ...step,
+              desc: `Optionally run \`Get-FileHash ${resolvedDownloadName} -Algorithm SHA256\` in PowerShell to confirm file integrity.`,
+            }
+          : step,
+      ),
+    };
+  });
+
+  return {
+    version: resolvedVersion,
+    publisher: resolvedPublisher,
+    platforms,
+  };
+}
