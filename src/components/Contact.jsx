@@ -84,7 +84,7 @@ const customStyles = `
   }
 `;
 
-const Contact = () => {
+const Contact = ({ onNavigate }) => {
     const [formState, setFormState] = useState({
         name: '',
         email: '',
@@ -92,6 +92,7 @@ const Contact = () => {
         projectDescription: '',
         message: ''
     });
+    const [dpdpConsent, setDpdpConsent] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
     const [formError, setFormError] = useState('');
@@ -172,6 +173,12 @@ const Contact = () => {
             return;
         }
 
+        if (!dpdpConsent) {
+            setFormError('Please confirm your consent to process your inquiry details under our Privacy Policy (DPDP Act, 2023).');
+            return;
+        }
+
+        const consentTimestamp = new Date().toISOString();
         setIsSubmitting(true);
 
         try {
@@ -182,6 +189,7 @@ const Contact = () => {
             formData.append('phone', cleanPhone);
             formData.append('projectType', cleanProjectType);
             formData.append('message', cleanMessage);
+            formData.append('dpdpConsent', `Affirmative Consent Granted (${consentTimestamp})`);
             formData.append('_subject', `New Project Inquiry from ${cleanName}`);
             formData.append('_captcha', 'false');
             formData.append('_template', 'table');
@@ -217,6 +225,7 @@ const Contact = () => {
                 setIsSuccess(true);
                 setFormState({ name: '', email: '', phone: '', projectDescription: '', message: '' });
                 setProjectCategory('');
+                setDpdpConsent(false);
             } else {
                 setFormError("There was an issue dispatching your inquiry. Please email us directly at contact@draughtsmanstudio.com.");
             }
@@ -501,6 +510,81 @@ const Contact = () => {
                                     style={{ resize: 'vertical', minHeight: '8rem' }}
                                 ></textarea>
                                 <label htmlFor="message" className="form-label">Message</label>
+                            </div>
+
+                            {/* DPDP Act, 2023 Section 5 & 6 Affirmative Consent Gate (Un-prechecked) */}
+                            <div
+                                style={{
+                                    marginBottom: '1.1rem',
+                                    padding: '0.85rem 0.95rem',
+                                    borderRadius: '8px',
+                                    background: 'rgba(27, 31, 37, 0.7)',
+                                    border: '1px solid #2A2F36',
+                                }}
+                            >
+                                <label
+                                    htmlFor="dpdpConsent"
+                                    style={{
+                                        display: 'flex',
+                                        alignItems: 'flex-start',
+                                        gap: '0.7rem',
+                                        cursor: 'pointer',
+                                        fontSize: '0.8rem',
+                                        lineHeight: 1.55,
+                                        color: '#CBD5E1',
+                                    }}
+                                >
+                                    <input
+                                        type="checkbox"
+                                        id="dpdpConsent"
+                                        name="dpdpConsent"
+                                        checked={dpdpConsent}
+                                        onChange={(e) => {
+                                            setFormError('');
+                                            setDpdpConsent(e.target.checked);
+                                        }}
+                                        required
+                                        style={{
+                                            marginTop: '0.22rem',
+                                            width: '17px',
+                                            height: '17px',
+                                            accentColor: '#C6A969',
+                                            flexShrink: 0,
+                                            cursor: 'pointer',
+                                        }}
+                                    />
+                                    <span>
+                                        I consent to <strong>Draughtsman Studio</strong> processing my contact details
+                                        solely to respond to this project inquiry in accordance with the{' '}
+                                        <a
+                                            href="/privacy"
+                                            onClick={(e) => {
+                                                if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+                                                e.preventDefault();
+                                                if (onNavigate) onNavigate('privacy');
+                                                else window.location.assign('#privacy');
+                                            }}
+                                            style={{ color: '#C6A969', textDecoration: 'underline' }}
+                                        >
+                                            Privacy Policy
+                                        </a>{' '}
+                                        and{' '}
+                                        <a
+                                            href="/terms"
+                                            onClick={(e) => {
+                                                if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+                                                e.preventDefault();
+                                                if (onNavigate) onNavigate('terms');
+                                                else window.location.assign('#terms');
+                                            }}
+                                            style={{ color: '#C6A969', textDecoration: 'underline' }}
+                                        >
+                                            Terms &amp; Conditions
+                                        </a>{' '}
+                                        (DPDP Act, 2023). Consent may be withdrawn anytime via{' '}
+                                        <span style={{ color: '#C6A969' }}>support@draughtsmanstudio.com</span>.
+                                    </span>
+                                </label>
                             </div>
 
                             <button

@@ -13,12 +13,14 @@ import {
   HardHat,
   RefreshCw,
   CreditCard,
+  Cookie,
 } from 'lucide-react';
 import ArchiDraftWordmark from './ArchiDraftWordmark';
 
 const LEGAL_LINKS = [
   { id: 'privacy', label: 'Privacy Policy (DPDP 2023)', hash: 'privacy', icon: Shield },
-  { id: 'terms', label: 'Platform Terms of Service', hash: 'terms', icon: FileText },
+  { id: 'terms', label: 'Terms & Conditions', hash: 'terms', icon: FileText },
+  { id: 'cookie-policy', label: 'Cookie & Storage Policy', hash: 'cookie-policy', icon: Cookie },
   { id: 'ai-disclaimer', label: 'PIXMINT AI Disclaimer', hash: 'ai-disclaimer', icon: Bot },
   { id: 'engineering-disclaimer', label: 'Engineering Disclaimer', hash: 'engineering-disclaimer', icon: HardHat },
   { id: 'ip-policy', label: 'CAD Ownership & IP', hash: 'ip-policy', icon: Lock },
@@ -185,7 +187,22 @@ const ArchiDraftFooter = ({ onNavigate }) => {
           <div className="ad-legal-strip-links">
             <a href="#privacy" className="ad-strip-link" onClick={(e) => handleNavigate(e, 'privacy')}>Privacy Policy</a>
             <span className="ad-strip-sep" aria-hidden="true">•</span>
-            <a href="#terms" className="ad-strip-link" onClick={(e) => handleNavigate(e, 'terms')}>Terms of Service</a>
+            <a href="#terms" className="ad-strip-link" onClick={(e) => handleNavigate(e, 'terms')}>Terms &amp; Conditions</a>
+            <span className="ad-strip-sep" aria-hidden="true">•</span>
+            <a href="#cookie-policy" className="ad-strip-link" onClick={(e) => handleNavigate(e, 'cookie-policy')}>Cookie Policy</a>
+            <span className="ad-strip-sep" aria-hidden="true">•</span>
+            <button
+              type="button"
+              className="ad-strip-link"
+              style={{ background: 'transparent', border: 'none', padding: 0, font: 'inherit', cursor: 'pointer' }}
+              onClick={() => {
+                if (typeof window !== 'undefined') {
+                  window.dispatchEvent(new CustomEvent('ds:open-cookie-settings'));
+                }
+              }}
+            >
+              Cookie Preferences
+            </button>
             <span className="ad-strip-sep" aria-hidden="true">•</span>
             <a href="#revision-policy" className="ad-strip-link" onClick={(e) => handleNavigate(e, 'revision-policy')}>Revision Policy</a>
             <span className="ad-strip-sep" aria-hidden="true">•</span>
@@ -207,7 +224,23 @@ const ArchiDraftFooter = ({ onNavigate }) => {
         {/* Bottom Copyright & Navigation Bar */}
         <div className="ad-footer-bottom">
           <div className="ad-footer-copy">
-            &copy; {currentYear} DRAUGHTSMAN STUDIO. All rights reserved. Publisher: Draughtsman Studio.
+            <div>&copy; {currentYear} DRAUGHTSMAN STUDIO. All rights reserved. Publisher: Draughtsman Studio.</div>
+            <div style={{ marginTop: '0.35rem', fontSize: '0.68rem', color: '#94A3B8' }}>
+              Designed &amp; Developed by{' '}
+              <a
+                href="https://pixelmintmvs.tech"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  color: '#C5A059',
+                  textDecoration: 'none',
+                  fontWeight: 700,
+                  letterSpacing: '1px',
+                }}
+              >
+                PIXELMINT STUDIO MVS
+              </a>
+            </div>
           </div>
           <a
             href="/"

@@ -2,16 +2,33 @@
  * Archi Draft — Official Multi-Platform Release & Download Configuration
  *
  * Authoritative single source of truth for platform availability, verified build versions,
- * system requirements, distribution destinations, and cryptographic SHA-256 checksums.
+ * system requirements, and official draughtsmanstudio.com distribution endpoints.
  */
 
+export const PUBLIC_STUDIO_DOWNLOAD_ORIGIN = 'https://archidraft.draughtsmanstudio.com';
+
 export const PUBLIC_DOWNLOADS_MANIFEST_URL =
+  'https://archidraft.draughtsmanstudio.com/api/public/downloads';
+
+export const FALLBACK_DOWNLOADS_MANIFEST_URL =
   'https://archi-draft-worker.imserratex.workers.dev/api/public/downloads';
 
+export function resolvePublicDownloadUrl(filename) {
+  const safeName = encodeURIComponent(String(filename || '').trim());
+  if (
+    typeof window !== 'undefined' &&
+    window.location &&
+    window.location.hostname.endsWith('draughtsmanstudio.com')
+  ) {
+    return `${window.location.origin}/downloads/${safeName}`;
+  }
+  return `${PUBLIC_STUDIO_DOWNLOAD_ORIGIN}/downloads/${safeName}`;
+}
+
 export const RELEASE_METADATA = {
-  currentVersion: '1.2.0',
-  buildNumber: '120',
-  releaseCycle: 'v1.2.0-prod',
+  currentVersion: '1.3.1',
+  buildNumber: '131',
+  releaseCycle: 'v1.3.1-prod',
   lastAuditDate: 'December 2026',
   repositoryUrl: 'https://github.com/pixelmint-studio-mvs/Archidraft',
   developerOrganization: 'Draughtsman Studio',
@@ -29,7 +46,8 @@ export const PLATFORM_DOWNLOADS = [
     category: 'desktop',
     iconName: 'Monitor',
     featured: true,
-    tagline: 'Official x64 Windows workspace with system tray, auto-saved window layout, and direct CAD/PDF downloads.',
+    tagline:
+      'Official x64 Windows workspace with system tray, auto-saved window layout, and direct CAD/PDF downloads.',
     availability: 'available',
     availabilityLabel: 'Live · v1.2.0',
     availabilityBadgeColor: 'emerald',
@@ -40,7 +58,7 @@ export const PLATFORM_DOWNLOADS = [
     distributionType: 'installer',
     statusNoticeTitle: 'Production Release v1.2.0',
     statusNotice:
-      'Official Windows Setup installer (.exe, zero admin UAC prompt, live in-app auto-updater, with Start Menu & Desktop shortcuts) is live. Published by Draughtsman Studio; if Windows Defender SmartScreen prompts before an Authenticode/Store signature is present, click "More info → Run anyway".',
+      'Official Windows Setup installer (.exe, standard user install with no admin UAC prompt, live in-app auto-updater, and Start Menu & Desktop shortcuts) published by Draughtsman Studio.',
 
     downloads: [
       {
@@ -48,8 +66,7 @@ export const PLATFORM_DOWNLOADS = [
         label: 'Download Windows Setup v1.2.0 (.exe)',
         downloadName: 'ARCHI-DRAFT-Setup-1.2.0.exe',
         meta: '107.6 MB • Standard Per-User Installer • Draughtsman Studio',
-        url: 'https://archi-draft-worker.imserratex.workers.dev/api/public/downloads/ARCHI-DRAFT-Setup-1.2.0.exe',
-        checksum: '19A2B697769DD1A9B36AB23D74A13D245F9E6BA82ACB772A60469AC559157855',
+        url: `${PUBLIC_STUDIO_DOWNLOAD_ORIGIN}/downloads/ARCHI-DRAFT-Setup-1.2.0.exe`,
         primary: true,
       },
     ],
@@ -65,17 +82,17 @@ export const PLATFORM_DOWNLOADS = [
       {
         step: 1,
         title: 'Download Windows Setup (.exe)',
-        desc: 'Run the standard Setup wizard to install into your Windows user profile with Start Menu & Desktop shortcuts and clean uninstall support.',
+        desc: 'Click the download button above to save the official setup installer directly from draughtsmanstudio.com.',
       },
       {
         step: 2,
-        title: 'Verify SHA-256 Checksum',
-        desc: 'Optionally run `Get-FileHash ARCHI-DRAFT-Setup-1.2.0.exe -Algorithm SHA256` in PowerShell to confirm file integrity.',
+        title: 'Launch Setup Wizard',
+        desc: 'Open the downloaded .exe to install into your Windows user profile with Start Menu & Desktop shortcuts. If Windows SmartScreen prompts, click More info → Run anyway.',
       },
       {
         step: 3,
-        title: 'First-Run SmartScreen Tip',
-        desc: 'If Windows Defender SmartScreen displays an unrecognized app prompt on direct .exe runs, select More info → Run anyway.',
+        title: 'Sign In & Sync',
+        desc: 'Launch ARCHI DRAFT and sign in with your Engineer, Draughtsman, Student, or Admin credentials.',
       },
     ],
   },
@@ -86,43 +103,54 @@ export const PLATFORM_DOWNLOADS = [
     category: 'mobile',
     iconName: 'Smartphone',
     featured: true,
-    tagline: 'On-site technical drawing inspection, voice notes, notifications, and mobile Razorpay checkout.',
-    availability: 'coming_soon',
-    availabilityLabel: 'Coming Soon · Google Play',
-    availabilityBadgeColor: 'neutral',
-    version: 'Pending Store Release',
-    releaseDate: 'Coming Soon',
+    tagline:
+      'On-site technical drawing inspection, instant phone notifications, voice notes, and mobile Razorpay checkout.',
+    availability: 'available',
+    availabilityLabel: 'Live · v1.3.1',
+    availabilityBadgeColor: 'emerald',
+    version: '1.3.1 (Universal APK)',
+    releaseDate: 'December 2026',
     packageIdentifier: 'com.draughtsmanstudio.archi_draft',
     architecture: 'ARM64-v8a / armeabi-v7a / x86_64',
-    distributionType: 'google_play',
-    statusNoticeTitle: 'Mobile Release Notice',
+    distributionType: 'apk',
+    statusNoticeTitle: 'Production Release v1.3.1',
     statusNotice:
-      'Google Play Store release is currently in preparation. Direct APK distribution is paused temporarily — request early access via the Google Play Beta track below.',
+      'Official signed Android application by DRAUGHTSMAN STUDIO served directly from draughtsmanstudio.com, with instant phone notifications, full CAD/PDF workflows, and mobile Razorpay checkout.',
 
-    waitlistLabel: 'Join Play Store Beta Track',
+    waitlistLabel: null,
+    downloads: [
+      {
+        id: 'android-apk',
+        label: 'Download Android APK v1.3.1 (.apk)',
+        downloadName: 'ARCHI-DRAFT-Android-1.3.1.apk',
+        meta: '76.3 MB • Signed Android APK • DRAUGHTSMAN STUDIO',
+        url: `${PUBLIC_STUDIO_DOWNLOAD_ORIGIN}/downloads/ARCHI-DRAFT-Android-1.3.1.apk`,
+        primary: true,
+      },
+    ],
 
     systemRequirements: {
-      minOS: 'Android 8.0 (Oreo, API 26) or higher',
+      minOS: 'Android 7.0 (Nougat, API 24) or higher',
       ram: '2 GB minimum (4 GB recommended for dense CAD/PDF sheets)',
       storage: '150 MB free storage',
-      permissions: 'Storage (optional local exports), Microphone (optional voice notes)',
+      permissions: 'Notifications (real-time studio alerts), Microphone (optional voice notes)',
     },
 
     installationGuide: [
       {
         step: 1,
-        title: 'Join Play Store Beta Track',
-        desc: 'Submit your email above to receive a Google Play Internal Testing track invite when available.',
+        title: 'Download Official Android App',
+        desc: 'Tap the official download button above to save the signed Android package from draughtsmanstudio.com.',
       },
       {
         step: 2,
-        title: 'Install via Google Play',
-        desc: 'Once invited, install ARCHI DRAFT directly from Google Play without sideloading APK files.',
+        title: 'Confirm Android Install Prompt',
+        desc: 'Open the downloaded .apk from your notifications or Downloads folder and allow installation from your browser if prompted.',
       },
       {
         step: 3,
-        title: 'Sign In & Sync',
-        desc: 'Open ARCHI DRAFT and log in with your Engineer, Draughtsman, or Student account.',
+        title: 'Allow Notifications & Sign In',
+        desc: 'Allow phone notifications on first launch to receive instant registration approval and project review alerts.',
       },
     ],
   },
@@ -202,15 +230,15 @@ export const PLATFORM_DOWNLOADS = [
 export const DOWNLOAD_SECURITY_PILLARS = [
   {
     title: 'HTTPS & TLS 1.3 Delivery',
-    desc: 'Every official installer and application stream travels directly from our Cloudflare Worker & R2 vault over TLS 1.3.',
+    desc: 'Every official desktop and mobile package streams directly from draughtsmanstudio.com over encrypted TLS 1.3.',
   },
   {
-    title: 'Published SHA-256 Hashes',
-    desc: 'Verify the official Windows Setup .exe byte-for-byte against its authoritative SHA-256 digest before execution.',
+    title: 'Official Studio Provenance',
+    desc: 'All Windows and Android builds are compiled and release-signed directly by Draughtsman Studio with zero third-party ad SDKs.',
   },
   {
     title: 'Standard User Install',
-    desc: 'Windows v1.2.0 runs with standard invoker permissions without requesting Administrator elevation or injecting background adware.',
+    desc: 'Windows runs cleanly with standard user permissions without requesting Administrator elevation or background bloatware.',
   },
   {
     title: 'Role Isolation & Encryption',
@@ -241,14 +269,24 @@ export function applyLiveDownloadsManifest(basePlatforms, manifest) {
     ) ||
     manifest.releases.find((r) => String(r.platform || '').toLowerCase() === 'windows');
 
+  const androidRelease = manifest.releases.find(
+    (r) => String(r.platform || '').toLowerCase() === 'android',
+  );
+
   const resolvedVersion = String(
-    windowsRelease?.version || manifest.version || RELEASE_METADATA.currentVersion,
+    androidRelease?.version ||
+      windowsRelease?.version ||
+      manifest.version ||
+      RELEASE_METADATA.currentVersion,
   ).trim();
   const resolvedPublisher = String(
-    windowsRelease?.publisher || manifest.publisher || RELEASE_METADATA.publisher,
+    windowsRelease?.publisher ||
+      androidRelease?.publisher ||
+      manifest.publisher ||
+      RELEASE_METADATA.publisher,
   ).trim();
 
-  if (!windowsRelease) {
+  if (!windowsRelease && !androidRelease) {
     return {
       version: resolvedVersion,
       publisher: resolvedPublisher,
@@ -256,40 +294,88 @@ export function applyLiveDownloadsManifest(basePlatforms, manifest) {
     };
   }
 
-  const sizeLabel = formatReleaseSizeLabel(windowsRelease.sizeBytes);
-  const resolvedDownloadName =
-    windowsRelease.downloadName || `ARCHI-DRAFT-Setup-${resolvedVersion}.exe`;
-  const resolvedUrl =
-    windowsRelease.url ||
-    `https://archi-draft-worker.imserratex.workers.dev/api/public/downloads/${resolvedDownloadName}`;
-
   const platforms = basePlatforms.map((platform) => {
-    if (platform.id !== 'windows') return platform;
-    return {
-      ...platform,
-      availabilityLabel: `Live · v${resolvedVersion}`,
-      version: `${resolvedVersion} (x64)`,
-      statusNoticeTitle: `Production Release v${resolvedVersion}`,
-      downloads: [
-        {
-          id: 'win-setup',
-          label: `Download Windows Setup v${resolvedVersion} (.exe)`,
-          downloadName: resolvedDownloadName,
-          meta: `${sizeLabel} • Standard Per-User Installer • ${resolvedPublisher}`,
-          url: resolvedUrl,
-          checksum: windowsRelease.sha256 || platform.downloads?.[0]?.checksum || '',
-          primary: true,
+    if (platform.id === 'windows' && windowsRelease) {
+      const winVer = String(windowsRelease.version || '1.2.0').trim();
+      const sizeLabel = formatReleaseSizeLabel(windowsRelease.sizeBytes);
+      const resolvedDownloadName =
+        windowsRelease.downloadName || `ARCHI-DRAFT-Setup-${winVer}.exe`;
+      const resolvedUrl = resolvePublicDownloadUrl(
+        windowsRelease.slug || resolvedDownloadName,
+      );
+      return {
+        ...platform,
+        availabilityLabel: `Live · v${winVer}`,
+        version: `${winVer} (x64)`,
+        statusNoticeTitle: `Production Release v${winVer}`,
+        downloads: [
+          {
+            id: 'win-setup',
+            label: `Download Windows Setup v${winVer} (.exe)`,
+            downloadName: resolvedDownloadName,
+            meta: `${sizeLabel} • Standard Per-User Installer • ${resolvedPublisher}`,
+            url: resolvedUrl,
+            primary: true,
+          },
+        ],
+      };
+    }
+
+    if (platform.id === 'android' && androidRelease) {
+      const apkVer = String(androidRelease.version || resolvedVersion).trim();
+      const apkPub = String(androidRelease.publisher || resolvedPublisher).trim();
+      const apkSizeLabel = formatReleaseSizeLabel(androidRelease.sizeBytes);
+      const apkDownloadName =
+        androidRelease.downloadName || `ARCHI-DRAFT-Android-${apkVer}.apk`;
+      const apkUrl = resolvePublicDownloadUrl(
+        androidRelease.slug || apkDownloadName,
+      );
+      return {
+        ...platform,
+        availability: 'available',
+        availabilityLabel: `Live · v${apkVer}`,
+        availabilityBadgeColor: 'emerald',
+        version: `${apkVer} (Universal APK)`,
+        releaseDate: 'December 2026',
+        distributionType: 'apk',
+        statusNoticeTitle: `Production Release v${apkVer}`,
+        statusNotice: `Official signed Android application by ${apkPub} served directly from draughtsmanstudio.com, with instant phone notifications, full CAD/PDF workflows, and mobile Razorpay checkout.`,
+        waitlistLabel: null,
+        downloads: [
+          {
+            id: 'android-apk',
+            label: `Download Android APK v${apkVer} (.apk)`,
+            downloadName: apkDownloadName,
+            meta: `${apkSizeLabel} • Signed Android APK • ${apkPub}`,
+            url: apkUrl,
+            primary: true,
+          },
+        ],
+        systemRequirements: {
+          ...platform.systemRequirements,
+          minOS: 'Android 7.0 (Nougat, API 24) or higher',
         },
-      ],
-      installationGuide: (platform.installationGuide || []).map((step) =>
-        step.step === 2
-          ? {
-              ...step,
-              desc: `Optionally run \`Get-FileHash ${resolvedDownloadName} -Algorithm SHA256\` in PowerShell to confirm file integrity.`,
-            }
-          : step,
-      ),
-    };
+        installationGuide: [
+          {
+            step: 1,
+            title: 'Download Official APK (.apk)',
+            desc: `Tap "Download Android APK v${apkVer}" above to save the signed package directly from draughtsmanstudio.com.`,
+          },
+          {
+            step: 2,
+            title: 'Confirm Android Install Prompt',
+            desc: 'Open the downloaded .apk from your notification bar or Files app and allow installation if prompted by Android.',
+          },
+          {
+            step: 3,
+            title: 'Allow Notifications & Sign In',
+            desc: 'Allow phone notifications on launch so you receive instant alerts when Admin approves your registration or reviews drawings.',
+          },
+        ],
+      };
+    }
+
+    return platform;
   });
 
   return {

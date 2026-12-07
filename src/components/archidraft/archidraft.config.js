@@ -12,13 +12,19 @@ export const OFFICIAL_DOWNLOAD_CENTER_URL = 'https://archidraft.draughtsmanstudi
 // Verified support & contact details
 export const SUPPORT_EMAIL = 'support@draughtsmanstudio.com';
 export const GRIEVANCE_EMAIL = 'support@draughtsmanstudio.com';
-export const STUDIO_WEBSITE = 'https://draughtsmanstudio.com';
-export const APP_VERSION = '1.2.0';
+export const STUDIO_WEBSITE = 'https://www.draughtsmanstudio.com';
+export const PIXELMINT_WEBSITE = 'https://pixelmintmvs.tech';
+export const APP_VERSION = '1.3.1';
 
 export const LEGAL_ROUTE_MAP = {
   terms: 'archi-draft-terms',
+  'terms-and-conditions': 'archi-draft-terms',
   legal: 'archi-draft-terms',
   privacy: 'archi-draft-privacy',
+  'privacy-policy': 'archi-draft-privacy',
+  'cookie-policy': 'archi-draft-cookie-policy',
+  cookies: 'archi-draft-cookie-policy',
+  cookie: 'archi-draft-cookie-policy',
   deletion: 'archi-draft-deletion',
   'verification-policy': 'archi-draft-verification-policy',
   verification: 'archi-draft-verification-policy',
@@ -49,6 +55,7 @@ export function resolveLegalViewFromToken(rawToken) {
 export const LEGAL_PAGES = {
   privacy: 'archi-draft-privacy',
   terms: 'archi-draft-terms',
+  cookiePolicy: 'archi-draft-cookie-policy',
   deletion: 'archi-draft-deletion',
   verificationPolicy: 'archi-draft-verification-policy',
   aiDisclaimer: 'archi-draft-ai-disclaimer',
@@ -319,7 +326,7 @@ export const FAQ_ITEMS = [
   {
     category: 'Mobile & Cloud',
     q: 'Where can I use or download Archi Draft?',
-    a: 'Archi Draft is live on Windows Desktop (v1.2.0 Setup .exe), with Android (Google Play Store pending) and additional platforms tracked in the Official Download Center at #download.',
+    a: 'Archi Draft is available for Windows Desktop (.exe), Android Mobile & Tablet (.apk), and instant Web Workstation via the Official Download Center at archidraft.draughtsmanstudio.com/download.',
   },
   {
     category: 'Certification & Trust',

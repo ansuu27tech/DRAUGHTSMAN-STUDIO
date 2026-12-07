@@ -33,7 +33,14 @@ const ArchiDraft = ({ currentView, onNavigate }) => {
     if (isDownloadPage) {
       document.title = 'Download Archi Draft — Multi-Platform CAD Workspace | Draughtsman Studio';
     } else if (isLegalPage) {
-      document.title = 'Archi Draft Legal & Policies | Draughtsman Studio';
+      const slug = (currentView || '').replace('archi-draft-', '');
+      const legalTitleMap = {
+        privacy: 'Privacy Policy (DPDP Act, 2023) | Draughtsman Studio',
+        'cookie-policy': 'Cookie & Local Storage Policy (DPDP Act, 2023) | Draughtsman Studio',
+        terms: 'Terms & Conditions | Draughtsman Studio',
+        deletion: 'Account & Data Erasure Protocol | Draughtsman Studio',
+      };
+      document.title = legalTitleMap[slug] || 'Legal & Data Protection Center (DPDP Act, 2023) | Draughtsman Studio';
     } else {
       document.title = 'Archi Draft — Architectural CAD & Drawing Workflow | Draughtsman Studio';
     }

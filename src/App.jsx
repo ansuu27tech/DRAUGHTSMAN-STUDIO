@@ -17,6 +17,7 @@ import ArchitecturalLayout from './components/ArchitecturalLayout';
 import Scene3D from './components/3d/Scene3D';
 import ThemeToggle from './components/ThemeToggle';
 import ArchiDraftShowcase from './components/ArchiDraftShowcase';
+import CookieConsentBanner from './components/CookieConsentBanner';
 import { resolveLegalViewFromToken } from './components/archidraft/archidraft.config';
 
 // Lazy-load Archi Draft — only fetched when navigating to #archi-draft
@@ -310,8 +311,8 @@ function App() {
             <Services />
             <ArchiDraftShowcase />
             <Testimonials />
-            <Contact />
-            <Footer />
+            <Contact onNavigate={navigate} />
+            <Footer onNavigate={navigate} />
           </main>
         </motion.div>
       )}
@@ -371,6 +372,9 @@ function App() {
           </Suspense>
         </motion.div>
       )}
+
+      {/* DPDP Act, 2023 Cookie & Data Privacy Consent Banner */}
+      <CookieConsentBanner onNavigate={navigate} deferUntilReady={showIntro} />
 
       {/* Global PIXMINT AI BOT Assistant Available Across All Views */}
       <PixmintBot />

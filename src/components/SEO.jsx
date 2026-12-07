@@ -14,7 +14,7 @@ const SEO = ({
     const defaultKeywords = 'Architects in Chennai, Interior Designers Chennai, Luxury Architecture, Commercial Building Design, Residential Architects, 3D Visualization, Draughtsman Studio';
 
     const schemaOrgJSONLD = {
-        "@context": "http://schema.org",
+        "@context": "https://schema.org",
         "@type": "LocalBusiness",
         "name": "Draughtsman Studio",
         "image": "https://www.draughtsmanstudio.com/draughtsmanstudio.jpg",

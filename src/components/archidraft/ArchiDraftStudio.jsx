@@ -41,10 +41,17 @@ const ArchiDraftStudio = () => {
 
           <div className="ad-studio-brand-header">
             <h2 className="ad-studio-title">
-              PIXELMINT STUDIO MVS
+              <a
+                href="https://pixelmintmvs.tech"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: 'inherit', textDecoration: 'none' }}
+              >
+                PIXELMINT STUDIO MVS
+              </a>
             </h2>
             <div className="ad-studio-sub">
-              THE TECHNOLOGY ARM OF DRAUGHTSMAN STUDIO
+              THE TECHNOLOGY ARM OF DRAUGHTSMAN STUDIO // PIXELMINTMVS.TECH
             </div>
           </div>
 

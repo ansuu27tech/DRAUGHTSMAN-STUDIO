@@ -13,8 +13,6 @@ import {
   ExternalLink,
   ChevronDown,
   ChevronUp,
-  Copy,
-  Check,
   ArrowLeft,
   X,
   Send,
@@ -23,6 +21,7 @@ import {
 } from 'lucide-react';
 import {
   PUBLIC_DOWNLOADS_MANIFEST_URL,
+  FALLBACK_DOWNLOADS_MANIFEST_URL,
   RELEASE_METADATA,
   PLATFORM_DOWNLOADS,
   DOWNLOAD_SECURITY_PILLARS,
@@ -40,9 +39,8 @@ const ICON_MAP = {
 
 export default function ArchiDraftDownload({ isStandalone = false, onNavigate }) {
   const [activeCategory, setActiveCategory] = useState('all');
-  const [expandedGuidance, setExpandedGuidance] = useState({ windows: true });
+  const [expandedGuidance, setExpandedGuidance] = useState({});
   const [modalPlatform, setModalPlatform] = useState(null);
-  const [copiedHashKey, setCopiedHashKey] = useState(null);
   const [formData, setFormData] = useState({ name: '', email: '', role: 'client', notes: '' });
   const [formSubmitted, setFormSubmitted] = useState(false);
   const [liveReleaseState, setLiveReleaseState] = useState(() => ({
@@ -55,17 +53,30 @@ export default function ArchiDraftDownload({ isStandalone = false, onNavigate })
     let active = true;
     const controller = new AbortController();
 
-    fetch(PUBLIC_DOWNLOADS_MANIFEST_URL, {
+    const manifestUrl =
+      typeof window !== 'undefined' &&
+      window.location &&
+      window.location.hostname.endsWith('draughtsmanstudio.com')
+        ? `${window.location.origin}/api/public/downloads`
+        : PUBLIC_DOWNLOADS_MANIFEST_URL;
+
+    fetch(manifestUrl, {
       cache: 'no-store',
       signal: controller.signal,
     })
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error('primary_manifest_failed'))))
+      .catch(() =>
+        fetch(FALLBACK_DOWNLOADS_MANIFEST_URL, {
+          cache: 'no-store',
+          signal: controller.signal,
+        }).then((r) => (r.ok ? r.json() : null)),
+      )
       .then((data) => {
         if (!active || !data) return;
         setLiveReleaseState(applyLiveDownloadsManifest(PLATFORM_DOWNLOADS, data));
       })
       .catch(() => {
-        // Retain static v1.2.0 fallback if offline
+        // Retain static fallback if offline
       });
 
     return () => {
@@ -86,14 +97,6 @@ export default function ArchiDraftDownload({ isStandalone = false, onNavigate })
 
   const toggleGuidance = (id) => {
     setExpandedGuidance((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
-
-  const copyChecksum = (hash, key) => {
-    if (navigator?.clipboard?.writeText) {
-      navigator.clipboard.writeText(hash);
-      setCopiedHashKey(key);
-      setTimeout(() => setCopiedHashKey(null), 2500);
-    }
   };
 
   const handleWaitlistSubmit = (e) => {
@@ -124,6 +127,10 @@ export default function ArchiDraftDownload({ isStandalone = false, onNavigate })
     if (activeCategory === 'all') return true;
     return p.category === activeCategory;
   });
+
+  const androidLive = liveReleaseState.platforms.some(
+    (p) => p.id === 'android' && p.availability === 'available',
+  );
 
   return (
     <section
@@ -191,7 +198,9 @@ export default function ArchiDraftDownload({ isStandalone = false, onNavigate })
           </h1>
 
           <p className="ad-download-lead">
-            Download the verified ARCHI DRAFT installer for Windows Desktop (v{liveReleaseState.version}) published by Draughtsman Studio or explore upcoming Android, iOS, and macOS releases connected to Draughtsman Studio production infrastructure.
+            {androidLive
+              ? `Download the verified ARCHI DRAFT installers for Windows Desktop and Android (v${liveReleaseState.version}) published by Draughtsman Studio, or launch the instant Web Workstation connected to Draughtsman Studio production infrastructure.`
+              : `Download the verified ARCHI DRAFT installer for Windows Desktop (v${liveReleaseState.version}) published by Draughtsman Studio or explore upcoming Android, iOS, and macOS releases connected to Draughtsman Studio production infrastructure.`}
           </p>
         </div>
 
@@ -338,7 +347,7 @@ export default function ArchiDraftDownload({ isStandalone = false, onNavigate })
                     </button>
                   )}
 
-                  {/* Expand Guidance & Checksum Drawer Button */}
+                  {/* Expand System Requirements & Installation Guide Drawer */}
                   <button
                     type="button"
                     className="ad-guidance-toggle-btn"
@@ -346,13 +355,13 @@ export default function ArchiDraftDownload({ isStandalone = false, onNavigate })
                     aria-expanded={isExpanded}
                   >
                     <span>
-                      {isExpanded ? 'Hide Specs & Checksums' : 'Specs, Guide & SHA-256'}
+                      {isExpanded ? 'Hide Specs & Install Guide' : 'System Specs & Install Guide'}
                     </span>
                     {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                   </button>
                 </div>
 
-                {/* Expandable Drawer: System Specs, Guide & SHA-256 Checksums */}
+                {/* Expandable Drawer: System Specs & Install Guide */}
                 <AnimatePresence>
                   {isExpanded && (
                     <motion.div
@@ -410,35 +419,6 @@ export default function ArchiDraftDownload({ isStandalone = false, onNavigate })
                             ))}
                           </div>
                         </>
-                      )}
-
-                      {downloads.some((d) => d.checksum) && (
-                        <div style={{ marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-                          <small style={{ fontFamily: 'var(--ad-font-mono)', fontSize: '0.65rem', color: '#94A3B8', textTransform: 'uppercase' }}>
-                            Authoritative Release Checksums (SHA-256)
-                          </small>
-                          {downloads.filter((d) => d.checksum).map((item) => (
-                            <div key={item.id} style={{ marginTop: '0.55rem' }}>
-                              <div style={{ fontSize: '0.72rem', color: '#E2E8F0', marginBottom: '0.2rem' }}>
-                                {item.label} <span style={{ color: '#94A3B8' }}>({item.meta})</span>
-                              </div>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                <code style={{ fontSize: '0.66rem', color: '#C5A059', wordBreak: 'break-all', background: 'rgba(0,0,0,0.5)', padding: '0.35rem 0.55rem', borderRadius: '4px', flex: 1 }}>
-                                  {item.checksum}
-                                </code>
-                                <button
-                                  type="button"
-                                  onClick={() => copyChecksum(item.checksum, item.id)}
-                                  style={{ background: 'none', border: 'none', color: '#FFF', cursor: 'pointer', padding: '0.35rem' }}
-                                  title="Copy SHA-256 Checksum"
-                                  aria-label={`Copy SHA-256 Checksum for ${item.label}`}
-                                >
-                                  {copiedHashKey === item.id ? <Check size={14} color="#34D399" /> : <Copy size={14} />}
-                                </button>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
                       )}
                     </motion.div>
                   )}

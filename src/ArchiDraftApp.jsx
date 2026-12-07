@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import ArchiDraft from './components/archidraft/ArchiDraft';
 import { resolveLegalViewFromToken } from './components/archidraft/archidraft.config';
+import CookieConsentBanner from './components/CookieConsentBanner';
 import PixmintBot from './components/pixmint/PixmintBot';
 
 /**
@@ -132,6 +133,9 @@ export default function ArchiDraftApp() {
       >
         <ArchiDraft currentView={currentView} onNavigate={navigate} />
       </motion.div>
+
+      {/* DPDP Act, 2023 Cookie & Data Privacy Consent Banner */}
+      <CookieConsentBanner onNavigate={navigate} />
 
       {/* Global Embedded PIXMINT BOT Assistant */}
       <PixmintBot />

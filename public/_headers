@@ -2,13 +2,13 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
-# Security headers for all routes
+# Security & DPDP Act Section 8(5) technical safeguard headers for all routes
 /*
   X-Content-Type-Options: nosniff
   X-Frame-Options: SAMEORIGIN
   Referrer-Policy: strict-origin-when-cross-origin
   Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=(), browsing-topics=()
   Cross-Origin-Opener-Policy: same-origin
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.draughtsmanstudio.com https://res.cloudinary.com https://images.unsplash.com; media-src 'self' https://*.draughtsmanstudio.com https://archi-draft-worker.imserratex.workers.dev blob:; connect-src 'self' https://*.draughtsmanstudio.com https://*.workers.dev https://formsubmit.co https://*.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self' https://formsubmit.co;
-
+  X-Permitted-Cross-Domain-Policies: none
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.draughtsmanstudio.com https://res.cloudinary.com https://images.unsplash.com https://*.supabase.co; media-src 'self' https://*.draughtsmanstudio.com https://archi-draft-worker.imserratex.workers.dev blob:; connect-src 'self' https://*.draughtsmanstudio.com https://*.workers.dev https://*.pages.dev https://*.vercel.app https://formsubmit.co https://*.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self' https://formsubmit.co; upgrade-insecure-requests;

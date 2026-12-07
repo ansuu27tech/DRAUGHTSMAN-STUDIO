@@ -2,8 +2,24 @@ import { Instagram, Linkedin } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { fetchAPI } from '../lib/api';
 
-const Footer = () => {
+const Footer = ({ onNavigate }) => {
     const [socials, setSocials] = useState(null);
+
+    const handlePolicyNavigate = (e, route) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+        e.preventDefault();
+        if (onNavigate) {
+            onNavigate(route);
+        } else {
+            window.location.assign(`#${route}`);
+        }
+    };
+
+    const handleOpenCookiePreferences = () => {
+        if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('ds:open-cookie-settings'));
+        }
+    };
 
     useEffect(() => {
         (async () => {
@@ -151,62 +167,80 @@ const Footer = () => {
                     © 2026 DRAUGHTSMAN Studio. All rights reserved.
                 </p>
 
-                {/* Legal & Policies Navigation */}
-                <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '1.25rem',
-                    marginBottom: '1.5rem',
-                    fontFamily: 'var(--font-mono, monospace)',
-                    fontSize: '0.72rem',
-                    letterSpacing: '1px',
-                    flexWrap: 'wrap'
-                }}>
-                    <a 
-                        href="#privacy" 
-                        style={{ color: 'var(--color-text-secondary)', textDecoration: 'none', transition: 'color 0.2s' }}
-                        onMouseOver={(e) => (e.target.style.color = '#C6A969')}
-                        onMouseOut={(e) => (e.target.style.color = 'var(--color-text-secondary)')}
+                {/* Legal & Policies Navigation (DPDP Act, 2023 Compliant) */}
+                <nav
+                    aria-label="Legal and Data Protection Policies"
+                    style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '1.1rem',
+                        marginBottom: '1.6rem',
+                        fontFamily: 'var(--font-mono, monospace)',
+                        fontSize: '0.74rem',
+                        letterSpacing: '1px',
+                        flexWrap: 'wrap'
+                    }}
+                >
+                    <a
+                        href="/privacy"
+                        onClick={(e) => handlePolicyNavigate(e, 'privacy')}
+                        className="footer-policy-link"
                     >
                         Privacy Policy
                     </a>
-                    <span style={{ color: '#C6A969', opacity: 0.4 }}>•</span>
-                    <a 
-                        href="#terms" 
-                        style={{ color: 'var(--color-text-secondary)', textDecoration: 'none', transition: 'color 0.2s' }}
-                        onMouseOver={(e) => (e.target.style.color = '#C6A969')}
-                        onMouseOut={(e) => (e.target.style.color = 'var(--color-text-secondary)')}
+                    <span style={{ color: '#C6A969', opacity: 0.4 }} aria-hidden="true">•</span>
+                    <a
+                        href="/terms"
+                        onClick={(e) => handlePolicyNavigate(e, 'terms')}
+                        className="footer-policy-link"
                     >
-                        Terms of Service
+                        Terms &amp; Conditions
                     </a>
-                    <span style={{ color: '#C6A969', opacity: 0.4 }}>•</span>
-                    <a 
-                        href="#legal" 
-                        style={{ color: 'var(--color-text-secondary)', textDecoration: 'none', transition: 'color 0.2s' }}
-                        onMouseOver={(e) => (e.target.style.color = '#C6A969')}
-                        onMouseOut={(e) => (e.target.style.color = 'var(--color-text-secondary)')}
+                    <span style={{ color: '#C6A969', opacity: 0.4 }} aria-hidden="true">•</span>
+                    <a
+                        href="/cookie-policy"
+                        onClick={(e) => handlePolicyNavigate(e, 'cookie-policy')}
+                        className="footer-policy-link"
+                    >
+                        Cookie Policy
+                    </a>
+                    <span style={{ color: '#C6A969', opacity: 0.4 }} aria-hidden="true">•</span>
+                    <button
+                        type="button"
+                        onClick={handleOpenCookiePreferences}
+                        className="footer-policy-link footer-policy-btn"
+                    >
+                        Cookie Preferences
+                    </button>
+                    <span style={{ color: '#C6A969', opacity: 0.4 }} aria-hidden="true">•</span>
+                    <a
+                        href="/legal"
+                        onClick={(e) => handlePolicyNavigate(e, 'legal')}
+                        className="footer-policy-link"
                     >
                         Legal Center
                     </a>
-                </div>
+                </nav>
 
-                {/* Designer Credit */}
+                {/* Designer & Developer Credit */}
                 <div style={{
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
+                    flexWrap: 'wrap',
                     gap: '8px',
                     fontSize: '1rem',
                     color: 'var(--color-text-secondary)',
                     marginBottom: '2rem'
                 }}>
-                    <span>Designed by</span>
+                    <span>Designed &amp; Developed by</span>
                     <a
-                        href="https://anasbio.vercel.app/"
+                        href="https://pixelmintmvs.tech"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="pixelmint-link"
+                        aria-label="Designed and Developed by Pixelmint Studio MVS (opens in a new tab)"
                         style={{
                             color: '#C6A969',
                             textDecoration: 'none',
@@ -239,6 +273,25 @@ const Footer = () => {
                     border-color: rgba(198, 169, 105, 0.3);
                     transform: translateY(-3px);
                     box-shadow: 0 5px 15px rgba(198, 169, 105, 0.15);
+                }
+
+                .footer-policy-link {
+                    color: var(--color-text-secondary);
+                    text-decoration: none;
+                    transition: color 0.2s ease;
+                    cursor: pointer;
+                }
+                .footer-policy-link:hover,
+                .footer-policy-link:focus-visible {
+                    color: #C6A969;
+                    outline: none;
+                }
+                .footer-policy-btn {
+                    background: transparent;
+                    border: none;
+                    padding: 0;
+                    font: inherit;
+                    letter-spacing: inherit;
                 }
 
                 .pixelmint-link::after {

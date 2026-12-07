@@ -1,12 +1,21 @@
 import { createContext, useContext, useEffect, useState } from 'react';
+import { isFunctionalStorageAllowed } from '../lib/cookieConsent';
 
 const ThemeContext = createContext();
 
 export const ThemeProvider = ({ children }) => {
     const [theme, setTheme] = useState(() => {
-        // Check local storage or system preference
-        const savedTheme = localStorage.getItem('theme');
-        return savedTheme || 'dark'; // Default to dark if no preference
+        try {
+            if (isFunctionalStorageAllowed()) {
+                const savedTheme = localStorage.getItem('theme');
+                if (savedTheme === 'light' || savedTheme === 'dark') {
+                    return savedTheme;
+                }
+            }
+        } catch {
+            // Ignore private browsing storage restrictions
+        }
+        return 'dark'; // Default to dark if no consented preference
     });
 
     useEffect(() => {
@@ -20,7 +29,31 @@ export const ThemeProvider = ({ children }) => {
             root.classList.remove('light');
             document.body.classList.remove('light');
         }
-        localStorage.setItem('theme', theme);
+        try {
+            if (isFunctionalStorageAllowed()) {
+                localStorage.setItem('theme', theme);
+            } else {
+                localStorage.removeItem('theme');
+            }
+        } catch {
+            // Ignore storage errors
+        }
+    }, [theme]);
+
+    useEffect(() => {
+        const syncConsent = (event) => {
+            try {
+                if (event?.detail?.functional) {
+                    localStorage.setItem('theme', theme);
+                } else {
+                    localStorage.removeItem('theme');
+                }
+            } catch {
+                // Ignore storage errors
+            }
+        };
+        window.addEventListener('ds:cookie-consent-updated', syncConsent);
+        return () => window.removeEventListener('ds:cookie-consent-updated', syncConsent);
     }, [theme]);
 
     const toggleTheme = () => {
